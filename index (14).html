@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>أكاديمية بناء — الجيل القادم (v15)</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f3f7f5;
+      --card: #ffffff;
+      --text: #122820;
+      --muted: #526a61;
+      --primary: #0f6b4f;
+      --primary-dark: #094b37;
+      --border: #d5e3dc;
+      --accent: #e4f3ec;
+      --gold: #b8871b;
+    }
+    body.dark {
+      --bg: #0c1713;
+      --card: #13231d;
+      --text: #eaf5f0;
+      --muted: #9eb6ac;
+      --primary: #1ea67a;
+      --primary-dark: #147c5a;
+      --border: #233d33;
+      --accent: #17352b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding-bottom: 92px;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 18px; }
+    .top-row {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 46px; height: 46px; border-radius: 14px;
+      background: var(--primary); color: #fff;
+      display: grid; place-items: center; font-weight: 800; font-size: 22px;
+    }
+    .badge {
+      display: inline-block; padding: 5px 12px; border-radius: 999px;
+      background: var(--accent); color: var(--primary); font-size: 12px; font-weight: 700;
+    }
+    .auth-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    input, select, textarea {
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      font-family: inherit; font-size: 14px; background: var(--card); color: var(--text);
+    }
+    button {
+      padding: 10px 15px; border: 1px solid var(--border); border-radius: 10px;
+      font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+      background: var(--card); color: var(--text); transition: .15s ease;
+    }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-dark); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; box-shadow: 0 3px 12px rgba(0,0,0,.04);
+    }
+    .card.clickable { cursor: pointer; }
+    .card.clickable:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .card h3 { margin: 0 0 6px; font-size: 16px; color: var(--primary); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .progress { height: 10px; background: var(--accent); border-radius: 999px; overflow: hidden; margin: 10px 0; }
+    .progress > div { height: 100%; background: var(--primary); width: 65%; transition: width .3s; }
+    canvas {
+      width: 100%; height: 320px; background: #fff; border: 1px solid var(--border);
+      border-radius: 14px; touch-action: none; display: block;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+    .list { margin: 12px 0 0; padding-right: 18px; }
+    .list li { margin-bottom: 8px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    #benaa-toast {
+      position: fixed; bottom: 72px; left: 16px; right: 16px; z-index: 9999;
+      padding: 12px 16px; border-radius: 12px; font-weight: 700; display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap" style="padding:0;">
+      <div class="top-row">
+        <div class="brand">
+          <div class="logo">ب</div>
+          <div>
+            <strong>أكاديمية بناء — الجيل القادم (v15)</strong>
+            <div class="muted" id="session-status">وضع الزائر — سجّل الدخول لحفظ التقدم والنقاط</div>
+          </div>
+        </div>
+        <div class="row" style="margin:0;">
+          <span class="badge" id="sb-status">جاهز للربط السحابي</span>
+          <button type="button" id="btn-theme">🌙 / ☀️</button>
+          <button type="button" id="btn-sound-toggle">🔊 الأصوات: مفعّلة</button>
+        </div>
+      </div>
+
+      <div class="auth-bar">
+        <input id="auth-email" type="email" placeholder="البريد الإلكتروني" />
+        <input id="auth-password" type="password" placeholder="كلمة المرور" />
+        <button type="button" class="primary" id="btn-login">دخول</button>
+        <button type="button" id="btn-signup">حساب جديد</button>
+        <button type="button" id="btn-logout" style="display:none;">خروج</button>
+        <button type="button" id="btn-toggle-config">إعدادات Supabase</button>
+      </div>
+
+      <div id="sb-config-box" style="display:none; margin-top:12px; padding:12px; background:var(--bg); border-radius:12px; border:1px solid var(--border);">
+        <div class="row" style="margin:0;">
+          <input id="sb-url" type="url" placeholder="https://xxxx.supabase.co" style="flex:1; min-width:220px;" />
+          <input id="sb-key" type="text" placeholder="Supabase Anon Key" style="flex:1; min-width:220px;" />
+          <button type="button" class="primary" id="btn-save-sb">حفظ الربط</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="tabs" id="tabs-bar"></div>
+
+    <section class="panel active" id="panel-overview">
+      <div class="grid">
+        <div class="card clickable" data-open-tab="courses">
+          <h3>📚 الدورات والتقدم</h3>
+          <p>متابعة المسارات التعليمية، شريط الإنجاز، وخريطة حرارة الالتزام.</p>
+          <div class="progress"><div id="overview-progress-bar"></div></div>
+          <div class="muted" id="overview-progress-text">الإنجاز: 65%</div>
+        </div>
+        <div class="card clickable" data-open-tab="whiteboard">
+          <h3>✏️ السبورة الذكية</h3>
+          <p>رسم تفاعلي مع تراجع، مسح، وإعادة تشغيل للرسم.</p>
+        </div>
+        <div class="card clickable" data-open-tab="chat">
+          <h3>💬 شات المشتركين</h3>
+          <p>محادثات فورية مع قاعدة البيانات وتنبيهات صوتية عند الإرسال.</p>
+        </div>
+        <div class="card clickable" data-open-tab="complaints">
+          <h3>📋 الشكاوى والمقترحات</h3>
+          <p>إرسال بلاغات واستعراض سجل البلاغات المحفوظة من Supabase.</p>
+        </div>
+        <div class="card clickable" data-open-tab="audio">
+          <h3>🎧 الصوتيات والبودكاست</h3>
+          <p>مؤثرات صوتية مريحة، قراءة صوتية عربية، وبودكاست مراجعة.</p>
+        </div>
+        <div class="card clickable" data-open-tab="v15">
+          <h3>⚡ الجيل القادم (v15)</h3>
+          <p>التباين العالي، تصدير تذكيرات .ics، واختبار الاتصال السحابي.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-courses">
+      <div class="card">
+        <h3>الدورات والتقدم</h3>
+        <ul class="list">
+          <li><strong>مدخل التجويد وأحكام النون الساكنة</strong> — <button type="button" class="lesson-done" data-pts="15">إتمام الدرس (+15)</button></li>
+          <li><strong>مخارج الحروف والصفات</strong> — <button type="button" class="lesson-done" data-pts="20">إتمام الدرس (+20)</button></li>
+          <li><strong>المراجعة اليومية والورد</strong> — <button type="button" class="lesson-done" data-pts="15">إتمام الدرس (+15)</button></li>
+        </ul>
+        <div class="progress"><div id="course-bar"></div></div>
+        <div class="muted" id="points-display">النقاط المكتسبة: 65</div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-whiteboard">
+      <div class="card">
+        <h3>السبورة الذكية</h3>
+        <div class="row" style="margin-bottom:10px;">
+          <input type="color" id="wb-color" value="#0f6b4f" />
+          <input type="range" id="wb-size" min="2" max="14" value="4" />
+          <button type="button" id="wb-undo">تراجع</button>
+          <button type="button" id="wb-clear">مسح</button>
+          <button type="button" class="primary" id="wb-replay">إعادة تشغيل الرسم</button>
+        </div>
+        <canvas id="wb-canvas" width="900" height="320"></canvas>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-chat">
+      <div class="card">
+        <h3>شات المشتركين</h3>
+        <div class="row">
+          <input id="chat-input" type="text" placeholder="اكتب رسالتك..." style="flex:1;" />
+          <button type="button" class="primary" id="btn-send-chat">إرسال</button>
+          <button type="button" id="btn-reload-chat">تحديث</button>
+        </div>
+        <ul class="list" id="chat-list"></ul>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-complaints">
+      <div class="card">
+        <h3>الشكاوى والمقترحات</h3>
+        <div class="row">
+          <input id="complaint-subject" type="text" placeholder="عنوان البلاغ" style="flex:1;" />
+          <button type="button" class="primary" id="btn-send-complaint">إرسال بلاغ</button>
+          <button type="button" id="btn-reload-complaints">تحديث السجل</button>
+        </div>
+        <textarea id="complaint-details" rows="3" placeholder="تفاصيل البلاغ..." style="width:100%; margin-top:10px;"></textarea>
+        <ul class="list" id="complaints-list"></ul>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-audio">
+      <div class="card">
+        <h3>الصوتيات والبودكاست</h3>
+        <div class="row">
+          <button type="button" class="primary" id="btn-tts-play">تشغيل قراءة صوتية للمراجعة</button>
+          <button type="button" id="btn-tts-stop">إيقاف القراءة</button>
+          <button type="button" id="btn-chime">اختبار نغمة خشوع</button>
+        </div>
+        <textarea id="tts-text" rows="4" style="width:100%; margin-top:12px;">مرحبًا بك في أكاديمية بناء. مراجعة اليوم: إتقان أحكام النون الساكنة والتنوين مع الالتزام بالورد اليومي.</textarea>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-v15">
+      <div class="card">
+        <h3>أدوات الجيل القادم (v15)</h3>
+        <div class="row">
+          <button type="button" id="btn-contrast">تبديل التباين العالي</button>
+          <button type="button" id="btn-ics">تنزيل تذكير .ics</button>
+          <button type="button" id="btn-test-db">فحص الاتصال بـ Supabase</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="benaa-toast"></div>
+
+  <script>
+    (function () {
+      const DEFAULT_SB_URL = "https://amapettszeqykrhgtppt.supabase.co";
+      const DEFAULT_SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtYXBldHRzemVxeWtyaGd0cHB0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MDQ3MDksImV4cCI6MjExMzE4MDcwOX0.m6x_4zvAPrJF3NP7ki_4H4MQVMase9W-pz6A0ej_b2U";
+      if (!localStorage.getItem("benaa_sb_url")) localStorage.setItem("benaa_sb_url", DEFAULT_SB_URL);
+      if (!localStorage.getItem("benaa_sb_key")) localStorage.setItem("benaa_sb_key", DEFAULT_SB_KEY);
+
+      let soundEnabled = true;
+      function playTone(freq = 520, duration = 0.14, type = "sine") {
+        if (!soundEnabled) return;
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      function toast(msg, isErr = false) {
+        const el = document.getElementById("benaa-toast");
+        el.textContent = msg;
+        el.style.display = "block";
+        el.style.background = isErr ? "#fee2e2" : "#dcfce7";
+        el.style.color = isErr ? "#991b1b" : "#166534";
+        playTone(isErr ? 240 : 660, 0.16, isErr ? "sawtooth" : "triangle");
+        clearTimeout(el._t);
+        el._t = setTimeout(() => { el.style.display = "none"; }, 5000);
+      }
+
+      const TABS = [
+        { id: "overview", label: "النظرة العامة" },
+        { id: "courses", label: "الدورات والتقدم" },
+        { id: "whiteboard", label: "السبورة الذكية" },
+        { id: "chat", label: "شات المشتركين" },
+        { id: "complaints", label: "الشكاوى والمقترحات" },
+        { id: "audio", label: "الصوتيات والبودكاست" },
+        { id: "v15", label: "الجيل القادم (v15)" }
+      ];
+
+      const tabsBar = document.getElementById("tabs-bar");
+      function openTab(id) {
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        const panel = document.getElementById("panel-" + id) || document.getElementById("panel-overview");
+        const btn = document.querySelector('.tab-btn[data-tab="' + id + '"]');
+        if (panel) panel.classList.add("active");
+        if (btn) btn.classList.add("active");
+        location.hash = "#tab-" + id;
+        playTone(540, 0.08);
+        if (id === "complaints") loadComplaints();
+        if (id === "chat") loadMessages();
+      }
+
+      TABS.forEach((t, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "tab-btn" + (i === 0 ? " active" : "");
+        b.dataset.tab = t.id;
+        b.textContent = t.label;
+        b.addEventListener("click", () => openTab(t.id));
+        tabsBar.appendChild(b);
+      });
+
+      document.querySelectorAll(".card.clickable[data-open-tab]").forEach(card => {
+        card.addEventListener("click", () => {
+          openTab(card.dataset.openTab);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        document.body.classList.toggle("dark");
+        playTone(480, 0.08);
+      });
+
+      document.getElementById("btn-sound-toggle").addEventListener("click", (e) => {
+        soundEnabled = !soundEnabled;
+        e.target.textContent = soundEnabled ? "🔊 الأصوات: مفعّلة" : "🔇 الأصوات: متوقفة";
+      });
+
+      let points = Number(localStorage.getItem("benaa_points") || 65);
+      function renderPoints() {
+        const pct = Math.min(100, points);
+        document.getElementById("points-display").textContent = "النقاط المكتسبة: " + points;
+        document.getElementById("overview-progress-text").textContent = "الإنجاز: " + pct + "%";
+        document.getElementById("overview-progress-bar").style.width = pct + "%";
+        document.getElementById("course-bar").style.width = pct + "%";
+      }
+      renderPoints();
+      document.querySelectorAll(".lesson-done").forEach(btn => {
+        btn.addEventListener("click", () => {
+          points += Number(btn.dataset.pts || 10);
+          localStorage.setItem("benaa_points", String(points));
+          renderPoints();
+          toast("تم تسجيل إتمام الدرس بنجاح!");
+        });
+      });
+
+      const canvas = document.getElementById("wb-canvas");
+      const ctx = canvas.getContext("2d");
+      const strokes = [];
+      let currentStroke = null;
+      let drawing = false;
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: ((clientX - rect.left) / rect.width) * canvas.width,
+          y: ((clientY - rect.top) / rect.height) * canvas.height
+        };
+      }
+      function redrawAll() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const s of strokes) {
+          if (!s.pts.length) continue;
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = s.size;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(s.pts[0].x, s.pts[0].y);
+          for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i].x, s.pts[i].y);
+          ctx.stroke();
+        }
+      }
+      function startDraw(e) {
+        drawing = true;
+        const p = getPos(e);
+        currentStroke = { color: document.getElementById("wb-color").value, size: Number(document.getElementById("wb-size").value), pts: [p] };
+        strokes.push(currentStroke);
+      }
+      function moveDraw(e) {
+        if (!drawing || !currentStroke) return;
+        e.preventDefault();
+        currentStroke.pts.push(getPos(e));
+        redrawAll();
+      }
+      function endDraw() { drawing = false; currentStroke = null; }
+      canvas.addEventListener("pointerdown", startDraw);
+      canvas.addEventListener("pointermove", moveDraw);
+      window.addEventListener("pointerup", endDraw);
+      document.getElementById("wb-undo").addEventListener("click", () => { strokes.pop(); redrawAll(); });
+      document.getElementById("wb-clear").addEventListener("click", () => { strokes.length = 0; redrawAll(); });
+      document.getElementById("wb-replay").addEventListener("click", () => {
+        const snap = strokes.slice();
+        strokes.length = 0;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let i = 0;
+        const timer = setInterval(() => {
+          if (i >= snap.length) return clearInterval(timer);
+          strokes.push(snap[i++]);
+          redrawAll();
+        }, 260);
+      });
+
+      const urlInput = document.getElementById("sb-url");
+      const keyInput = document.getElementById("sb-key");
+      urlInput.value = localStorage.getItem("benaa_sb_url") || DEFAULT_SB_URL;
+      keyInput.value = localStorage.getItem("benaa_sb_key") || DEFAULT_SB_KEY;
+
+      let sb = null;
+      let chatChannel = null;
+      let complaintsChannel = null;
+
+      function initClient() {
+        const url = (urlInput.value || "").trim();
+        const key = (keyInput.value || "").trim();
+        if (url && key && window.supabase && typeof window.supabase.createClient === "function") {
+          sb = window.supabase.createClient(url, key);
+          window.sb = sb;
+          document.getElementById("sb-status").textContent = "متصل بـ Supabase";
+          refreshSession();
+          setupRealtime();
+        }
+      }
+      async function refreshSession() {
+        if (!sb) return;
+        const { data } = await sb.auth.getSession();
+        const user = data && data.session && data.session.user;
+        document.getElementById("session-status").textContent = user
+          ? ("تم تسجيل الدخول: " + user.email)
+          : "وضع الزائر — سجّل الدخول لحفظ التقدم والنقاط";
+        document.getElementById("btn-logout").style.display = user ? "inline-block" : "none";
+      }
+      document.getElementById("btn-toggle-config").addEventListener("click", () => {
+        const box = document.getElementById("sb-config-box");
+        box.style.display = box.style.display === "none" ? "block" : "none";
+      });
+      document.getElementById("btn-save-sb").addEventListener("click", () => {
+        localStorage.setItem("benaa_sb_url", (urlInput.value || "").trim());
+        localStorage.setItem("benaa_sb_key", (keyInput.value || "").trim());
+        initClient();
+        toast("تم حفظ إعدادات Supabase.");
+      });
+      async function authAction(mode) {
+        if (!sb) return toast("عميل Supabase غير مهيأ.", true);
+        const email = (document.getElementById("auth-email").value || "").trim();
+        const password = (document.getElementById("auth-password").value || "").trim();
+        if (!email || !password) return toast("أدخل البريد الإلكتروني وكلمة المرور.", true);
+        const res = mode === "signup"
+          ? await sb.auth.signUp({ email, password })
+          : await sb.auth.signInWithPassword({ email, password });
+        if (res.error) return toast("فشل: " + res.error.message, true);
+        toast(mode === "signup" ? "تم إنشاء الحساب." : "تم تسجيل الدخول.");
+        refreshSession();
+        setupRealtime();
+      }
+      document.getElementById("btn-login").addEventListener("click", () => authAction("login"));
+      document.getElementById("btn-signup").addEventListener("click", () => authAction("signup"));
+      document.getElementById("btn-logout").addEventListener("click", async () => {
+        if (!sb) return;
+        await sb.auth.signOut();
+        toast("تم تسجيل الخروج.");
+        refreshSession();
+        setupRealtime();
+      });
+
+      async function loadComplaints() {
+        if (!sb) return;
+        let res = await sb.from("complaints").select("id,subject,details,status,created_at").order("created_at", { ascending: false }).limit(15);
+        if (res.error) {
+          res = await sb.from("complaints").select("id,subject,details,created_at").order("created_at", { ascending: false }).limit(15);
+        }
+        if (res.error) return toast("تعذر تحميل البلاغات: " + res.error.message, true);
+        const ul = document.getElementById("complaints-list");
+        ul.innerHTML = "";
+        (res.data || []).forEach(r => {
+          const li = document.createElement("li");
+          const st = r.status ? " [" + r.status + "]" : " [قيد المراجعة]";
+          li.textContent = (r.subject || "بلاغ") + " — " + (r.details || "") + st;
+          ul.appendChild(li);
+        });
+      }
+      document.getElementById("btn-reload-complaints").addEventListener("click", loadComplaints);
+      document.getElementById("btn-send-complaint").addEventListener("click", async () => {
+        const subject = (document.getElementById("complaint-subject").value || "").trim();
+        const details = (document.getElementById("complaint-details").value || "").trim();
+        if (!subject || !details) return toast("أدخل العنوان والتفاصيل.", true);
+        if (!sb) return toast("Supabase غير متصل.", true);
+        const { data } = await sb.auth.getUser();
+        if (!data || !data.user) return toast("سجّل الدخول أولًا.", true);
+        const { error } = await sb.from("complaints").insert({ user_id: data.user.id, category: "general", subject, details });
+        if (error) return toast("تعذر الحفظ: " + error.message, true);
+        toast("تم إرسال البلاغ وحفظه في قاعدة البيانات.");
+        loadComplaints();
+      });
+
+      async function loadMessages() {
+        if (!sb) return;
+        const { data, error } = await sb.from("subscriber_messages").select("message,created_at").order("created_at", { ascending: false }).limit(20);
+        if (error) return;
+        const ul = document.getElementById("chat-list");
+        ul.innerHTML = "";
+        (data || []).forEach(r => {
+          const li = document.createElement("li");
+          li.textContent = r.message || "";
+          ul.appendChild(li);
+        });
+      }
+      document.getElementById("btn-reload-chat").addEventListener("click", loadMessages);
+      document.getElementById("btn-send-chat").addEventListener("click", async () => {
+        const inp = document.getElementById("chat-input");
+        const msg = (inp.value || "").trim();
+        if (!msg) return;
+        if (!sb) return toast("Supabase غير متصل.", true);
+        const { data } = await sb.auth.getUser();
+        if (!data || !data.user) return toast("سجّل الدخول أولًا.", true);
+        const { error } = await sb.from("subscriber_messages").insert({ user_id: data.user.id, channel: "general", message: msg });
+        if (error) return toast("تعذر الإرسال: " + error.message, true);
+        inp.value = "";
+        toast("تم إرسال الرسالة.");
+        if (!chatChannel) loadMessages();
+      });
+
+      function setupRealtime() {
+        if (!sb || typeof sb.channel !== "function") return;
+        try {
+          if (chatChannel) sb.removeChannel(chatChannel);
+          chatChannel = sb.channel("benaa-chat-rt")
+            .on("postgres_changes", { event: "INSERT", schema: "public", table: "subscriber_messages" }, (payload) => {
+              const row = payload && payload.new;
+              if (!row) return;
+              const ul = document.getElementById("chat-list");
+              const li = document.createElement("li");
+              li.textContent = (row.message || "") + " (مباشر)";
+              ul.prepend(li);
+              playTone(720, 0.09, "sine");
+            })
+            .subscribe();
+
+          if (complaintsChannel) sb.removeChannel(complaintsChannel);
+          complaintsChannel = sb.channel("benaa-complaints-rt")
+            .on("postgres_changes", { event: "*", schema: "public", table: "complaints" }, () => {
+              loadComplaints();
+            })
+            .subscribe();
+        } catch (_) {}
+      }
+
+      document.getElementById("btn-tts-play").addEventListener("click", () => {
+        if (!("speechSynthesis" in window)) return toast("المتصفح لا يدعم القراءة الصوتية.", true);
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(document.getElementById("tts-text").value || "");
+        u.lang = "ar-SA";
+        window.speechSynthesis.speak(u);
+      });
+      document.getElementById("btn-tts-stop").addEventListener("click", () => {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      });
+      document.getElementById("btn-chime").addEventListener("click", () => {
+        playTone(440, 0.25, "sine");
+        setTimeout(() => playTone(660, 0.35, "sine"), 180);
+      });
+
+      document.getElementById("btn-contrast").addEventListener("click", () => {
+        const high = document.body.dataset.highContrast === "1";
+        document.body.dataset.highContrast = high ? "0" : "1";
+        document.body.style.filter = high ? "" : "contrast(1.22)";
+        toast(high ? "تم إيقاف التباين العالي." : "تم تفعيل التباين العالي.");
+      });
+      document.getElementById("btn-ics").addEventListener("click", () => {
+        const ics = ["BEGIN:VCALENDAR","VERSION:2.0","BEGIN:VEVENT","SUMMARY:جلسة مراجعة — أكاديمية بناء v15","DTSTART:20261220T180000Z","END:VEVENT","END:VCALENDAR"].join("\r\n");
+        const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "benaa-v15-session.ics";
+        a.click();
+      });
+      document.getElementById("btn-test-db").addEventListener("click", async () => {
+        if (!sb) return toast("Supabase غير متصل.", true);
+        const { error } = await sb.from("complaints").select("id").limit(1);
+        if (error) return toast("فشل الفحص: " + error.message, true);
+        toast("الاتصال بقاعدة البيانات سليم.");
+      });
+
+      initClient();
+    })();
+  </script>
+</body>
+</html>
