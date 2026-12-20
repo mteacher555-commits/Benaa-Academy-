@@ -4,23 +4,18 @@
   const quizzes = Array.isArray(window.BENAA_QUIZZES) ? window.BENAA_QUIZZES : [];
 
   function loadState() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    } catch (_) {
-      return {};
-    }
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+    catch (_) { return {}; }
   }
 
   function saveState(next) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); }
+    catch (_) {}
   }
 
   function awardPoints(pts, label) {
     if (!pts) return;
-    const currentPts = Number(localStorage.getItem('benaa_points') || '0');
-    const updated = currentPts + pts;
+    const updated = Number(localStorage.getItem('benaa_points') || '0') + pts;
     localStorage.setItem('benaa_points', String(updated));
     const el = document.getElementById('points-val');
     if (el) el.textContent = String(updated);
@@ -32,13 +27,43 @@
     }
   }
 
+  function ensureSection() {
+    if (document.getElementById('quran-quiz-section')) return;
+    const main = document.querySelector('main.container') || document.querySelector('main') || document.body;
+    const anchor = document.getElementById('disclaimer-box');
+
+    const section = document.createElement('section');
+    section.id = 'quran-quiz-section';
+    section.style.cssText = 'margin-top:28px;display:grid;gap:16px;';
+    section.innerHTML = `
+      <article style="padding:18px;border-radius:14px;border:1px solid var(--border,#d8e2dc);background:var(--surface,#fff);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <h2 style="margin:0;">بوابة القرآن الكريم ومشغّل التلاوة</h2>
+          <select id="quran-surah-select" aria-label="اختر سورة"></select>
+        </div>
+        <p id="quran-status" style="color:var(--muted,#556);margin:6px 0 12px;"></p>
+        <audio id="quran-audio" controls preload="none" style="width:100%;margin-bottom:12px;"></audio>
+        <div id="quran-verses-box" style="max-height:220px;overflow:auto;display:grid;gap:8px;"></div>
+        <div style="margin-top:12px;">
+          <button type="button" class="primary" id="btn-quran-done">تسجيل مراجعة السورة (+20 نقطة)</button>
+        </div>
+      </article>
+      <article style="padding:18px;border-radius:14px;border:1px solid var(--border,#d8e2dc);background:var(--surface,#fff);">
+        <h2 style="margin-top:0;">الاختبارات الذاتية السريعة</h2>
+        <div id="quiz-box"></div>
+      </article>
+    `;
+
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(section, anchor);
+    else main.appendChild(section);
+  }
+
   function initQuranPortal() {
     const surahSelect = document.getElementById('quran-surah-select');
     const versesBox = document.getElementById('quran-verses-box');
     const audioEl = document.getElementById('quran-audio');
     const statusEl = document.getElementById('quran-status');
-    const btnMarkMemorized = document.getElementById('btn-quran-done');
-
+    const btnDone = document.getElementById('btn-quran-done');
     if (!surahSelect || !versesBox || !audioEl || !surahs.length) return;
 
     const state = loadState();
@@ -48,90 +73,58 @@
       .map((s) => `<option value="${s.id}">${s.number}. ${s.nameAr} (${s.versesCount})</option>`)
       .join('');
 
-    const initialId = state.lastSurahId && surahs.some((s) => s.id === state.lastSurahId)
-      ? state.lastSurahId
-      : surahs[0].id;
-
     function renderSurah(id, seekSec) {
       const surah = surahs.find((s) => s.id === id) || surahs[0];
       surahSelect.value = surah.id;
       audioEl.src = surah.audioUrl;
 
-      const isDone = memorized.has(surah.id);
       if (statusEl) {
-        statusEl.textContent = isDone
+        statusEl.textContent = memorized.has(surah.id)
           ? `تم تسجيل حفظ/مراجعة ${surah.nameAr}`
           : `جاهز للاستماع — ${surah.summaryAr}`;
       }
 
       versesBox.innerHTML = surah.verses
-        .map((v, i) => `<div class="quran-verse"><span>${i + 1}</span><p>${v}</p></div>`)
+        .map((v, i) => `<div style="display:flex;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(15,107,79,.06);"><strong>${i + 1}</strong><span>${v}</span></div>`)
         .join('');
 
-      const nextState = { ...state, lastSurahId: surah.id, lastTime: seekSec || 0 };
-      saveState(nextState);
-
-      if (seekSec > 0) {
-        audioEl.addEventListener(
-          'loadedmetadata',
-          () => {
-            if (audioEl.duration > seekSec) audioEl.currentTime = seekSec;
-          },
-          { once: true }
-        );
-      }
+      saveState({ ...loadState(), lastSurahId: surah.id, lastTime: seekSec || 0 });
     }
 
     surahSelect.addEventListener('change', () => renderSurah(surahSelect.value, 0));
-
     audioEl.addEventListener('timeupdate', () => {
-      const current = loadState();
-      saveState({
-        ...current,
-        lastSurahId: surahSelect.value,
-        lastTime: Math.floor(audioEl.currentTime || 0)
-      });
+      saveState({ ...loadState(), lastSurahId: surahSelect.value, lastTime: Math.floor(audioEl.currentTime || 0) });
     });
 
-    if (btnMarkMemorized) {
-      btnMarkMemorized.addEventListener('click', () => {
+    if (btnDone) {
+      btnDone.addEventListener('click', () => {
         const id = surahSelect.value;
         const firstTime = !memorized.has(id);
         memorized.add(id);
-        saveState({
-          ...loadState(),
-          lastSurahId: id,
-          memorized: Array.from(memorized)
-        });
+        saveState({ ...loadState(), lastSurahId: id, memorized: Array.from(memorized) });
         renderSurah(id, Math.floor(audioEl.currentTime || 0));
-        if (firstTime) {
-          awardPoints(20, 'تم تسجيل مراجعة السورة (+20 نقطة)');
-        } else if (statusEl) {
-          statusEl.textContent = 'السورة مسجلة مسبقًا ضمن المراجعات.';
-        }
+        if (firstTime) awardPoints(20, 'تم تسجيل مراجعة السورة (+20 نقطة)');
+        else if (statusEl) statusEl.textContent = 'السورة مسجلة مسبقًا ضمن المراجعات.';
       });
     }
 
+    const initialId = state.lastSurahId && surahs.some((s) => s.id === state.lastSurahId) ? state.lastSurahId : surahs[0].id;
     renderSurah(initialId, Number(state.lastTime || 0));
   }
 
   function initQuizBox() {
     const host = document.getElementById('quiz-box');
     if (!host || !quizzes.length) return;
-
-    let idx = 0;
-    let score = 0;
+    let idx = 0, score = 0;
 
     function renderQuestion() {
       const q = quizzes[idx];
       host.innerHTML = `
-        <div class="quiz-q">${idx + 1}/${quizzes.length} — ${q.questionAr}</div>
-        <div class="quiz-options">
-          ${q.options
-            .map((opt, i) => `<button type="button" class="ghost quiz-opt" data-idx="${i}">${opt}</button>`)
-            .join('')}
+        <div style="font-weight:700;margin-bottom:10px;">${idx + 1}/${quizzes.length} — ${q.questionAr}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          ${q.options.map((opt, i) => `<button type="button" class="ghost quiz-opt" data-idx="${i}">${opt}</button>`).join('')}
         </div>
-        <div class="quiz-feedback" id="quiz-feedback">الدرجة الحالية: ${score}</div>
+        <div id="quiz-feedback" style="margin-top:10px;color:var(--muted,#556);">الدرجة الحالية: ${score}</div>
       `;
 
       host.querySelectorAll('.quiz-opt').forEach((btn) => {
@@ -141,24 +134,34 @@
           if (picked === q.correctIndex) {
             score += q.points;
             awardPoints(q.points, `إجابة صحيحة (+${q.points} نقاط)`);
-            if (fb) fb.textContent = `أحسنت! إجابة صحيحة. الدرجة الحالية: ${score}`;
+            if (fb) fb.textContent = `أحسنت! الدرجة الحالية: ${score}`;
           } else if (fb) {
-            fb.textContent = `غير صحيحة. الصحيح هو: ${q.options[q.correctIndex]}`;
+            fb.textContent = `الصحيح هو: ${q.options[q.correctIndex]}`;
           }
-
-          setTimeout(() => {
-            idx = (idx + 1) % quizzes.length;
-            renderQuestion();
-          }, 900);
+          setTimeout(() => { idx = (idx + 1) % quizzes.length; renderQuestion(); }, 900);
         });
       });
     }
-
     renderQuestion();
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  function warmCache() {
+    if ('caches' in window) {
+      caches.keys().then((keys) => {
+        const key = keys[0];
+        if (!key) return;
+        caches.open(key).then((c) => c.addAll(['./quran-data.js', './quran-player.js']).catch(() => {}));
+      }).catch(() => {});
+    }
+  }
+
+  function boot() {
+    ensureSection();
     initQuranPortal();
     initQuizBox();
-  });
+    warmCache();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
