@@ -204,3 +204,13 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+window.addEventListener('error', function (e) {
+  var host = document.getElementById('quran-status') || document.body;
+  if (host && !document.getElementById('benaa-err-note')) {
+    var d = document.createElement('div');
+    d.id = 'benaa-err-note';
+    d.style.cssText = 'padding:10px;margin:10px 0;border:1px solid #c00;border-radius:8px;color:#900;background:#fff5f5;font-size:13px;';
+    d.textContent = 'خطأ برمجي: ' + (e.message || 'تعذر تحميل أحد ملفات القرآن');
+    host.appendChild(d);
+  }
+});
