@@ -173,3 +173,39 @@
     document.body.appendChild(s);
   }
 })();
+(function () {
+  function loadTafsirScript() {
+    if (window.BENAA_TAFSIR) return;
+    if (document.querySelector('script[data-benaa-tafsir="1"]')) return;
+    var s = document.createElement('script');
+    s.src = './quran-tafsir.js';
+    s.defer = true;
+    s.setAttribute('data-benaa-tafsir', '1');
+    document.body.appendChild(s);
+  }
+
+  function ensureFallbackTafsir() {
+    var host = document.getElementById('quran-quiz-section');
+    if (!host || document.getElementById('quran-tafsir-fallback')) return;
+    var box = document.createElement('article');
+    box.id = 'quran-tafsir-fallback';
+    box.style.cssText =
+      'padding:18px;border-radius:14px;border:1px solid var(--border,#d8e2dc);background:var(--surface,#fff);';
+    box.innerHTML =
+      '<h2 style="margin-top:0;">التفسير الميسّر</h2>' +
+      '<p id="tafsir-fallback-text" style="margin:0;line-height:1.8;color:var(--muted,#556);">' +
+      'اختر سورة من بوابة القرآن لعرض تفسيرها، أو تأكد من وجود ملف quran-tafsir.js في الجذر.' +
+      '</p>';
+    host.appendChild(box);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      loadTafsirScript();
+      setTimeout(ensureFallbackTafsir, 800);
+    });
+  } else {
+    loadTafsirScript();
+    setTimeout(ensureFallbackTafsir, 800);
+  }
+})();
