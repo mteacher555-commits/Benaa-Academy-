@@ -1,4 +1,6 @@
 (function () {
+  var STORAGE_OPEN_KEY = 'benaa_tafsir_open';
+
   window.BENAA_TAFSIR = {
     fatiha: {
       titleAr: 'التفسير الميسّر — سورة الفاتحة',
@@ -29,75 +31,127 @@
     }
   };
 
-  function mountTafsirBox() {
-    const selectEl = document.getElementById('quran-surah-select');
-    const audioEl = document.getElementById('quran-audio');
-    if (!selectEl || !audioEl) return;
+  function isOpen() {
+    try {
+      return localStorage.getItem(STORAGE_OPEN_KEY) !== '0';
+    } catch (_) {
+      return true;
+    }
+  }
 
-    const hostArticle = audioEl.closest('article') || audioEl.parentElement;
-    if (!hostArticle || document.getElementById('quran-tafsir-box')) return;
+  function setOpen(val) {
+    try {
+      localStorage.setItem(STORAGE_OPEN_KEY, val ? '1' : '0');
+    } catch (_) {}
+  }
 
-    const box = document.createElement('div');
+  function getSelectedSurahId() {
+    var selectEl = document.getElementById('quran-surah-select');
+    if (selectEl && selectEl.value) return selectEl.value;
+    try {
+      var st = JSON.parse(localStorage.getItem('benaa_quran_state_v1') || '{}');
+      if (st && st.lastSurahId) return st.lastSurahId;
+    } catch (_) {}
+    return 'fatiha';
+  }
+
+  function buildBodyHtml(entry) {
+    var notes = Array.isArray(entry.notesAr) ? entry.notesAr : [];
+    var notesHtml = notes.length
+      ? '<ul style="margin:8px 0 0;padding-right:18px;color:var(--muted,#556);">' +
+        notes.map(function (n) { return '<li style="margin-bottom:4px;">' + n + '</li>'; }).join('') +
+        '</ul>'
+      : '';
+    return '<p style="margin:0;line-height:1.8;">' + entry.summaryAr + '</p>' + notesHtml;
+  }
+
+  function ensureTafsirContainer() {
+    var existing = document.getElementById('quran-tafsir-box');
+    if (existing) return existing;
+
+    var box = document.createElement('div');
     box.id = 'quran-tafsir-box';
     box.style.cssText =
       'margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--border,#d8e2dc);background:rgba(15,107,79,.04);';
-    box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <strong id="tafsir-title">التفسير الميسّر</strong>
-        <button type="button" class="ghost" id="btn-toggle-tafsir">إظهار / إخفاء التفسير</button>
-      </div>
-      <div id="tafsir-body" style="margin-top:10px;line-height:1.8;"></div>
-    `;
+    box.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+        '<strong id="tafsir-title">التفسير الميسّر</strong>' +
+        '<button type="button" class="ghost" id="btn-toggle-tafsir">إظهار / إخفاء التفسير</button>' +
+      '</div>' +
+      '<div id="tafsir-body" style="margin-top:10px;"></div>';
 
-    const doneBtn = document.getElementById('btn-quran-done');
-    if (doneBtn && doneBtn.parentElement) {
+    var audioEl = document.getElementById('quran-audio');
+    var doneBtn = document.getElementById('btn-quran-done');
+    var hostArticle = audioEl ? (audioEl.closest('article') || audioEl.parentElement) : null;
+
+    if (hostArticle && doneBtn && doneBtn.parentElement && doneBtn.parentElement.parentElement === hostArticle) {
       hostArticle.insertBefore(box, doneBtn.parentElement);
-    } else {
+    } else if (hostArticle) {
       hostArticle.appendChild(box);
+    } else {
+      var section = document.getElementById('quran-quiz-section');
+      if (!section) {
+        var main = document.querySelector('main.container') || document.querySelector('main') || document.body;
+        var anchor = document.getElementById('disclaimer-box');
+        section = document.createElement('section');
+        section.id = 'quran-quiz-section';
+        section.style.cssText = 'margin-top:28px;display:grid;gap:16px;';
+        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(section, anchor);
+        else main.appendChild(section);
+      }
+      var article = document.createElement('article');
+      article.style.cssText =
+        'padding:18px;border-radius:14px;border:1px solid var(--border,#d8e2dc);background:var(--surface,#fff);';
+      article.appendChild(box);
+      section.appendChild(article);
     }
 
-    const bodyEl = document.getElementById('tafsir-body');
-    const titleEl = document.getElementById('tafsir-title');
-    const toggleBtn = document.getElementById('btn-toggle-tafsir');
-
-    let visible = localStorage.getItem('benaa_tafsir_open') !== '0';
-
-    function renderTafsir() {
-      const id = selectEl.value || 'fatiha';
-      const entry = window.BENAA_TAFSIR[id];
-      if (!entry || !bodyEl || !titleEl) return;
-
-      titleEl.textContent = entry.titleAr;
-      bodyEl.style.display = visible ? 'block' : 'none';
-      const pointsHtml = (entry.notesAr || [])
-        .map((n) => `<li style="margin-bottom:4px;">${n}</li>`)
-        .join('');
-      bodyEl.innerHTML = `
-        <p style="margin:0 0 8px;">${entry.summaryAr}</p>
-        <ul style="margin:0;padding-right:18px;color:var(--muted,#556);">${pointsHtml}</ul>
-      `;
-    }
-
-    if (toggleBtn) {
-      toggleBtn.addEventListener('click', () => {
-        visible = !visible;
-        localStorage.setItem('benaa_tafsir_open', visible ? '1' : '0');
-        renderTafsir();
-      });
-    }
-
-    selectEl.addEventListener('change', renderTafsir);
-    renderTafsir();
+    return box;
   }
 
-  function start() {
-    mountTafsirBox();
-    setTimeout(mountTafsirBox, 400);
+  function renderTafsir() {
+    var box = ensureTafsirContainer();
+    if (!box) return;
+
+    var surahId = getSelectedSurahId();
+    var entry = window.BENAA_TAFSIR[surahId] || window.BENAA_TAFSIR.fatiha;
+    var titleEl = document.getElementById('tafsir-title');
+    var bodyEl = document.getElementById('tafsir-body');
+    var toggleBtn = document.getElementById('btn-toggle-tafsir');
+    var open = isOpen();
+
+    if (titleEl) titleEl.textContent = entry.titleAr;
+    if (bodyEl) {
+      bodyEl.innerHTML = buildBodyHtml(entry);
+      bodyEl.style.display = open ? 'block' : 'none';
+    }
+    if (toggleBtn) {
+      toggleBtn.textContent = open ? 'إخفاء التفسير' : 'إظهار التفسير';
+      if (!toggleBtn.dataset.bound) {
+        toggleBtn.dataset.bound = '1';
+        toggleBtn.addEventListener('click', function () {
+          setOpen(!isOpen());
+          renderTafsir();
+        });
+      }
+    }
+
+    var selectEl = document.getElementById('quran-surah-select');
+    if (selectEl && !selectEl.dataset.tafsirBound) {
+      selectEl.dataset.tafsirBound = '1';
+      selectEl.addEventListener('change', renderTafsir);
+    }
+  }
+
+  function boot() {
+    renderTafsir();
+    setTimeout(renderTafsir, 500);
+    setTimeout(renderTafsir, 1500);
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start);
+    document.addEventListener('DOMContentLoaded', boot);
   } else {
-    start();
+    boot();
   }
 })();
