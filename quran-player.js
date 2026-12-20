@@ -165,3 +165,11 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+(function () {
+  if (!document.querySelector('script[src="./quran-tafsir.js"]')) {
+    const s = document.createElement('script');
+    s.src = './quran-tafsir.js';
+    s.defer = true;
+    document.body.appendChild(s);
+  }
+})();
