@@ -206,3 +206,27 @@ Points: ${state.points}`
   updateStats();
   renderCatalog();
 })();
+(function () {
+  function loadOrdered(list, i) {
+    if (i >= list.length) return;
+    var src = list[i];
+    if (document.querySelector('script[data-benaa-src="' + src + '"]')) {
+      loadOrdered(list, i + 1);
+      return;
+    }
+    var s = document.createElement('script');
+    s.src = src;
+    s.setAttribute('data-benaa-src', src);
+    s.onload = function () { loadOrdered(list, i + 1); };
+    s.onerror = function () { loadOrdered(list, i + 1); };
+    document.body.appendChild(s);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      loadOrdered(['./quran-data.js', './quran-tafsir.js', './quran-player.js'], 0);
+    });
+  } else {
+    loadOrdered(['./quran-data.js', './quran-tafsir.js', './quran-player.js'], 0);
+  }
+})();
