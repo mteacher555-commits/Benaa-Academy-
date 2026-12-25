@@ -3,109 +3,70 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>أكاديمية بناء — Benaa Academy</title>
-  <link rel="manifest" href="./manifest.json" />
+  <title>أكاديمية بناء — بناء الإنسان</title>
   <meta name="theme-color" content="#0f6b4f" />
-  <link rel="stylesheet" href="./app.css" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/app.css" />
+  <script src="/brand_identity.js?v=3" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <div class="brand-mark">ب</div>
-        <div>
-          <strong id="brand-title">أكاديمية بناء</strong>
-          <div class="brand-sub" id="brand-sub">منصة تعليمية شاملة • PWA • مجاني + اشتراكات اختيارية</div>
-        </div>
+  <header class="topbar container">
+    <div class="brand-wrap">
+      <div class="brand-badge" aria-hidden="true">ب</div>
+      <div>
+        <h1 class="brand-title">أكاديمية بناء — بناء الإنسان</h1>
+        <p class="brand-sub">منصة تعليمية شاملة • PWA • مجاني + اشتراكات اختيارية</p>
       </div>
-      <div class="controls">
-        <button type="button" class="ghost" id="btn-lang">English</button>
-        <button type="button" class="ghost" id="btn-theme">🌙 / ☀️</button>
-        <button type="button" class="ghost" id="btn-role">الدور: طالب</button>
-        <button type="button" class="primary" id="btn-install" style="display:none;">تثبيت التطبيق</button>
-      </div>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" id="btn-lang" class="ghost">English</button>
+      <button type="button" id="btn-theme" class="ghost" aria-label="تبديل المظهر">☀ / 🌙</button>
+      <button type="button" id="btn-role" class="ghost">الدور: طالب</button>
+      <button type="button" id="btn-install" class="ghost" hidden>تثبيت التطبيق</button>
     </div>
   </header>
 
   <main class="container">
-    <section class="hero">
-      <div>
-        <h1 id="hero-title">تعلّم بعمق، واحفظ بإتقان، وتابع تقدّمك من أي جهاز</h1>
-        <p id="hero-desc">
-          محتوى أساسي مجاني للجميع في القرآن الكريم، الرقية الشرعية، المناهج الخليجية والعربية، اللغة الإنجليزية، تعليم الأعاجم، البرمجة، والصحة — مع اشتراكات اختيارية للمتابعة المباشرة وتقارير أولياء الأمور.
-        </p>
-        <div class="controls">
-          <button type="button" class="primary" id="btn-start-quiz">اختبار سريع (+10 نقاط)</button>
-          <button type="button" class="ghost" id="btn-certificate">إصدار شهادة إنجاز</button>
-        </div>
-      </div>
-      <div class="stats-box">
-        <div class="stat-row">
-          <span id="lbl-progress">نسبة الإنجاز العام</span>
-          <strong id="progress-pct">0%</strong>
-        </div>
-        <div class="progress-track"><div class="progress-fill" id="progress-bar"></div></div>
-        <div class="stat-row">
-          <span id="lbl-points">النقاط المكتسبة</span>
-          <strong id="points-val">0</strong>
-        </div>
-        <div class="stat-row">
-          <span id="lbl-completed">الوحدات المكتملة</span>
-          <strong id="completed-val">0 / 0</strong>
-        </div>
+    <section class="hero card">
+      <h2>تعلّم بعمق، واحفظ بإتقان، وتابع تقدّمك من أي جهاز</h2>
+      <p>
+        محتوى أساسي مجاني للجميع في القرآن الكريم، الرقية الشرعية، المناهج الخليجية والعربية،
+        اللغة الإنجليزية، تعليم الأعاجم، البرمجة، والصحة — مع اشتراكات اختيارية للمتابعة المباشرة
+        وتقارير أولياء الأمور.
+      </p>
+      <div class="actions">
+        <button type="button" id="btn-quick-quiz" class="primary">اختبار سريع (+10 نقاط)</button>
+        <button type="button" id="btn-cert" class="ghost">إصدار شهادة إنجاز</button>
       </div>
     </section>
 
-    <section class="filters" aria-label="فلاتر الأكاديمية">
-      <input type="search" id="filter-search" placeholder="ابحث عن مسار أو مادة..." />
-      <select id="filter-category">
-        <option value="all">كل الأقسام</option>
-        <option value="quran">القرآن الكريم</option>
-        <option value="ruqyah">الرقية الشرعية</option>
-        <option value="curricula">المناهج الخليجية والعربية</option>
-        <option value="english">أكاديمية الإنجليزية</option>
-        <option value="non_native">تعليم الأعاجم</option>
-        <option value="tech">البرمجة والتكنولوجيا</option>
-        <option value="health">الصحة والتغذية والرياضة</option>
-        <option value="kids">ركن الأطفال والكرتون</option>
-      </select>
-      <select id="filter-country">
-        <option value="all">كل النطاقات</option>
-        <option value="gulf">المناهج الخليجية</option>
-        <option value="arab">الدول العربية</option>
-        <option value="global">عالمي / عام</option>
-      </select>
-      <select id="filter-access">
-        <option value="all">مجاني واشتراكات</option>
-        <option value="free">مجاني بالكامل</option>
-        <option value="pro">متابعة مباشرة (اختياري)</option>
-      </select>
+    <section class="stats-grid">
+      <div class="card stat">
+        <span class="stat-label">نسبة الإنجاز العام</span>
+        <strong id="progress-pct">0%</strong>
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+      <div class="card stat">
+        <span class="stat-label">النقاط المكتسبة</span>
+        <strong id="points-val">0</strong>
+      </div>
     </section>
 
-    <div class="section-head">
-      <h2 id="catalog-heading">كتالوج المسارات والأقسام</h2>
-      <span class="brand-sub" id="catalog-count"></span>
-    </div>
-    <section class="grid" id="catalog-grid"></section>
+    <section class="section">
+      <h2 class="section-title">المسارات التعليمية</h2>
+      <div id="courses-grid" class="grid"></div>
+    </section>
 
-    <div class="notice" id="disclaimer-box">
-      <strong>تنبيه إرشادي:</strong> نصوص الرقية الشرعية مبنية على الثابت والمأثور دون ادعاءات علاج مضمونة، وإرشادات التغذية العلاجية والرياضة توعوية ولا تغني عن الطبيب أو أخصائي التغذية. تُدار حسابات الأطفال بصلاحيات مرتبطة بولي الأمر.
-    </div>
+    <section id="lessons-panel" class="card section" hidden>
+      <h2 id="lessons-title" class="section-title">الدروس</h2>
+      <div id="lessons-list"></div>
+    </section>
   </main>
 
-  <dialog id="course-dialog">
-    <h3 id="dlg-title" style="margin-top:0;"></h3>
-    <p id="dlg-desc" style="color:var(--muted);"></p>
-    <div id="dlg-extra" style="font-size:13px; margin-top:8px;"></div>
-    <div class="dialog-actions">
-      <button type="button" class="ghost" id="dlg-close">إغلاق</button>
-      <button type="button" class="primary" id="dlg-complete">تسجيل إتمام الوحدة</button>
-    </div>
-  </dialog>
-
-  <div class="toast" id="toast"></div>
-
-  <script src="./catalog.js"></script>
-  <script src="./app.js"></script>
+  <script src="/catalog.js" defer></script>
+  <script src="/app.js" defer></script>
 </body>
 </html>
