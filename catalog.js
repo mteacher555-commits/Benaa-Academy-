@@ -130,11 +130,8 @@ window.BENAA_CATALOG = [
     lessons: [
       {
         id: "kc-1",
-        title: {
-          ar: "الدرس 1: قصة الأمانة والصدق",
-          en: "Lesson 1: Story of Honesty"
-            
-                story: {
+        title: { ar: "الدرس 1: قصة الأمانة والصدق", en: "Lesson 1: Story of Honesty" },
+        story: {
           ar: "وجد عمر محفظة نقود في ساحة المدرسة، ففكر لحظة ثم قرر أن يسلمها فورًا إلى المعلم. وفي اليوم التالي شكره صاحب المحفظة وأثنى المعلم على أمانته أمام الجميع. تعلم عمر أن الأمانة تجلب المحبة والاحترام.",
           en: "Omar found a wallet in the schoolyard. He immediately gave it to his teacher. The next day, the owner thanked him, and the teacher praised his honesty."
         }
@@ -150,7 +147,7 @@ window.BENAA_CATALOG = [
     desc: { ar: "متابعة مباشرة وتقارير دورية وشهادات", en: "Live sessions & reports" },
     meta: { ar: "اشتراك اختياري", en: "Optional subscription" },
     points: 40,
-            lessons: [
+    lessons: [
       { id: "lc-1", title: { ar: "الدرس 1: آلية حجز جلسة التسميع", en: "Lesson 1: Booking Live Session" } }
     ]
   }
