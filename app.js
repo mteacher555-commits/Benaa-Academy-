@@ -1,20 +1,20 @@
 (function () {
   const CATALOG = Array.isArray(window.BENAA_CATALOG) ? window.BENAA_CATALOG : [];
-  const STORAGE_KEY = "benaa_academy_state_v2";
+  const STORAGE_KEY = "benaa_academy_state_v3";
 
   const state = loadState();
 
   const els = {
     coursesGrid: document.getElementById("courses-grid") || document.querySelector(".grid"),
     lessonsPanel: document.getElementById("lessons-panel"),
-    searchInput: document.getElementById("search-input"),
-    categoryFilter: document.getElementById("category-filter"),
-    countryFilter: document.getElementById("country-filter"),
-    accessFilter: document.getElementById("access-filter"),
-    langBtn: document.getElementById("lang-toggle"),
-    themeBtn: document.getElementById("theme-toggle"),
-    pointsEl: document.getElementById("points-value"),
-    progressFill: document.getElementById("progress-fill"),
+    lessonsList: document.getElementById("lessons-list") || document.getElementById("lessons-panel"),
+    lessonsTitle: document.getElementById("lessons-title"),
+    langBtn: document.getElementById("btn-l") || document.getElementById("lang-toggle"),
+    themeBtn: document.getElementById("btn-t") || document.getElementById("theme-toggle"),
+    resetBtn: document.getElementById("btn-r"),
+    pointsEl: document.getElementById("points-val") || document.getElementById("points-value"),
+    progressBar: document.getElementById("progress-bar") || document.getElementById("progress-fill"),
+    progressPct: document.getElementById("progress-pct"),
     toast: document.getElementById("toast")
   };
 
@@ -93,27 +93,6 @@
     }
   }
 
-  function getFilteredCourses() {
-    const q = (els.searchInput?.value || "").trim().toLowerCase();
-    const cat = els.categoryFilter?.value || "all";
-    const country = els.countryFilter?.value || "all";
-    const access = els.accessFilter?.value || "all";
-
-    return CATALOG.filter((course) => {
-      if (cat !== "all" && course.category !== cat) return false;
-      if (country !== "all" && course.country !== country) return false;
-      if (access !== "all" && course.access !== access) return false;
-      if (!q) return true;
-
-      const title = t(course.title).toLowerCase();
-      const desc = t(course.desc).toLowerCase();
-      const lessonsMatch = (course.lessons || []).some((l) =>
-        (t(l.title) + " " + t(l.summary) + " " + t(l.story)).toLowerCase().includes(q)
-      );
-      return title.includes(q) || desc.includes(q) || lessonsMatch;
-    });
-  }
-
   function toggleLesson(lessonId, points) {
     const idx = state.completed.indexOf(lessonId);
     if (idx === -1) {
@@ -142,12 +121,12 @@
     const pct = allLessons.length
       ? Math.round((state.completed.length / allLessons.length) * 100)
       : 0;
-    if (els.progressFill) els.progressFill.style.width = `${pct}%`;
+    if (els.progressBar) els.progressBar.style.width = `${pct}%`;
+    if (els.progressPct) els.progressPct.textContent = `${pct}%`;
   }
 
   function buildVideoNode(videoUrl, videoTitle) {
     if (!isSafeUrl(videoUrl)) return null;
-
     const box = document.createElement("div");
     box.className = "lesson-video";
 
@@ -284,4 +263,198 @@
 
     const titleEl = document.createElement("div");
     titleEl.className = "lesson-title";
-    titleEl.textContent = t(lesson
+    titleEl.textContent = t(lesson.title);
+    wrapper.appendChild(titleEl);
+
+    const actions = document.createElement("div");
+    actions.className = "lesson-actions";
+
+    const doneBtn = document.createElement("button");
+    doneBtn.type = "button";
+    doneBtn.className = isDone ? "ghost" : "primary";
+    doneBtn.textContent = isDone
+      ? (state.lang === "ar" ? "مكتمل" : "Completed")
+      : (state.lang === "ar" ? `إتمام (+${coursePoints})` : `Complete (+${coursePoints})`);
+    doneBtn.addEventListener("click", () => toggleLesson(lesson.id, coursePoints));
+
+    const storyText = t(lesson.story);
+    let storyBox = null;
+
+    if (storyText) {
+      storyBox = document.createElement("div");
+      storyBox.className = "lesson-story";
+      storyBox.textContent = storyText;
+      storyBox.style.display = openMediaByDefault ? "block" : "none";
+
+      const readBtn = document.createElement("button");
+      readBtn.type = "button";
+      readBtn.className = "ghost lesson-read-btn";
+      readBtn.textContent = openMediaByDefault
+        ? (state.lang === "ar" ? "إخفاء القصة" : "Hide Story")
+        : (state.lang === "ar" ? "قراءة القصة" : "Read Story");
+      readBtn.addEventListener("click", () => {
+        const shown = storyBox.style.display !== "none";
+        storyBox.style.display = shown ? "none" : "block";
+        readBtn.textContent = shown
+          ? (state.lang === "ar" ? "قراءة القصة" : "Read Story")
+          : (state.lang === "ar" ? "إخفاء القصة" : "Hide Story");
+      });
+      actions.appendChild(readBtn);
+    }
+
+    const videoBox = buildVideoNode(lesson.video, t(lesson.title));
+    if (videoBox) {
+      videoBox.style.display = openMediaByDefault ? "block" : "none";
+
+      const vidBtn = document.createElement("button");
+      vidBtn.type = "button";
+      vidBtn.className = "ghost lesson-video-btn";
+      vidBtn.textContent = openMediaByDefault
+        ? (state.lang === "ar" ? "إخفاء الفيديو" : "Hide Video")
+        : (state.lang === "ar" ? "مشاهدة الفيديو" : "Watch Video");
+      vidBtn.addEventListener("click", () => {
+        const shown = videoBox.style.display !== "none";
+        videoBox.style.display = shown ? "none" : "block";
+        vidBtn.textContent = shown
+          ? (state.lang === "ar" ? "مشاهدة الفيديو" : "Watch Video")
+          : (state.lang === "ar" ? "إخفاء الفيديو" : "Hide Video");
+      });
+      actions.appendChild(vidBtn);
+    }
+
+    actions.appendChild(doneBtn);
+    wrapper.appendChild(actions);
+
+    const summaryText = t(lesson.summary);
+    if (summaryText) {
+      const summaryBox = document.createElement("p");
+      summaryBox.className = "lesson-summary";
+      summaryBox.textContent = summaryText;
+      wrapper.appendChild(summaryBox);
+    }
+
+    if (storyBox) wrapper.appendChild(storyBox);
+    if (videoBox) wrapper.appendChild(videoBox);
+
+    const resourcesNode = buildResourcesNode(lesson.resources);
+    if (resourcesNode) wrapper.appendChild(resourcesNode);
+
+    const liveNode = buildLiveNode(lesson.live, "");
+    if (liveNode) wrapper.appendChild(liveNode);
+
+    return wrapper;
+  }
+
+  function renderCourses() {
+    if (!els.coursesGrid) return;
+    els.coursesGrid.innerHTML = "";
+
+    if (!CATALOG.length) {
+      els.coursesGrid.textContent =
+        state.lang === "ar" ? "تعذر تحميل المسارات." : "Unable to load tracks.";
+      return;
+    }
+
+    CATALOG.forEach((course) => {
+      const card = document.createElement("article");
+      card.className = "card";
+
+      const top = document.createElement("div");
+      top.className = "card-top";
+
+      const pill = document.createElement("span");
+      pill.className = course.access === "pro" ? "pill pro" : "pill";
+      pill.textContent = course.access === "pro" ? "PRO" : (state.lang === "ar" ? "مجاني" : "FREE");
+      top.appendChild(pill);
+
+      const h3 = document.createElement("h3");
+      h3.textContent = t(course.title);
+
+      const p = document.createElement("p");
+      p.textContent = t(course.desc);
+
+      const meta = document.createElement("div");
+      meta.className = "card-meta";
+      meta.textContent = t(course.meta);
+
+      const openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.className = "ghost";
+      openBtn.textContent = state.lang === "ar" ? "فتح المسار" : "Open Track";
+      openBtn.addEventListener("click", () => {
+        state.activeCourseId = course.id;
+        saveState();
+        renderLessonsPanel();
+        els.lessonsPanel?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+
+      card.append(top, h3, p, meta, openBtn);
+
+      const courseLive = buildLiveNode(course.live, t(course.title));
+      if (courseLive) card.appendChild(courseLive);
+
+      const lessons = course.lessons || [];
+      if (lessons.length) {
+        const list = document.createElement("div");
+        list.className = "card-lessons";
+        lessons.forEach((lesson) => {
+          const openInline = course.id === "kids-cartoon";
+          list.appendChild(buildLessonNode(lesson, course.points || 10, openInline));
+        });
+        card.appendChild(list);
+      }
+
+      els.coursesGrid.appendChild(card);
+    });
+  }
+
+  function renderLessonsPanel() {
+    if (!els.lessonsList) return;
+    const course = CATALOG.find((c) => c.id === state.activeCourseId) || CATALOG[0];
+    if (!course) return;
+
+    if (els.lessonsTitle) {
+      els.lessonsTitle.textContent = t(course.title);
+    }
+
+    els.lessonsList.innerHTML = "";
+    const courseLive = buildLiveNode(course.live, t(course.title));
+    if (courseLive) els.lessonsList.appendChild(courseLive);
+
+    (course.lessons || []).forEach((lesson) => {
+      els.lessonsList.appendChild(buildLessonNode(lesson, course.points || 10, true));
+    });
+  }
+
+  function bindEvents() {
+    els.langBtn?.addEventListener("click", () => {
+      state.lang = state.lang === "ar" ? "en" : "ar";
+      saveState();
+      applyThemeAndLang();
+      renderStats();
+      renderCourses();
+      renderLessonsPanel();
+    });
+
+    els.themeBtn?.addEventListener("click", () => {
+      state.dark = !state.dark;
+      saveState();
+      applyThemeAndLang();
+    });
+
+    els.resetBtn?.addEventListener("click", () => {
+      state.completed = [];
+      saveState();
+      renderStats();
+      renderCourses();
+      renderLessonsPanel();
+      showToast(state.lang === "ar" ? "تمت إعادة ضبط التقدم" : "Progress reset");
+    });
+  }
+
+  applyThemeAndLang();
+  bindEvents();
+  renderStats();
+  renderCourses();
+  renderLessonsPanel();
+})();
