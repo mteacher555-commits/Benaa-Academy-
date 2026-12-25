@@ -107,14 +107,24 @@
     if (!panel || !list || !course) return;
 
     panel.hidden = false;
-panel.removeAttribute("hidden");
-panel.style.display = "block";
-panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    panel.removeAttribute("hidden");
+    panel.style.setProperty("display", "block", "important");
+    panel.style.setProperty("visibility", "visible", "important");
+    panel.style.setProperty("opacity", "1", "important");
 
+    if (titleEl) titleEl.textContent = pickText(course.title, state.lang) || courseKey;
+    list.innerHTML = "";
 
-    (course.lessons || []).forEach(function (lesson, idx) {
-      const id = courseKey + ":" + (lesson.id || idx);
-      const isDone = state.completed.indexOf(id) !== -1;
+    const lessons = Array.isArray(course.lessons) ? course.lessons : [];
+    if (!lessons.length) {
+      const empty = document.createElement("p");
+      empty.textContent = state.lang === "ar"
+        ? "لا توجد دروس مضافة لهذا المسار بعد."
+        : "No lessons added to this track yet.";
+      list.appendChild(empty);
+    }
+
+    lessons.forEach(function (lesson, idx) {
 
       const item = document.createElement("div");
       item.className = "lesson-item";
@@ -140,6 +150,7 @@ panel.scrollIntoView({ behavior: "smooth", block: "start" });
       item.appendChild(btn);
       list.appendChild(item);
     });
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function bindEvents() {
