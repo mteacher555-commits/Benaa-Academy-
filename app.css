@@ -218,3 +218,103 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
   font-size: 14px;
   line-height: 1.75;
 }
+.card-lessons {
+  margin-top: 12px;
+  display: grid;
+  gap: 12px;
+}
+
+.lesson-item {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.lesson-title {
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.lesson-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lesson-actions button,
+.resource-link {
+  white-space: nowrap;
+}
+
+.lesson-summary {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  opacity: 0.92;
+}
+
+.lesson-story {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.lesson-video {
+  position: relative;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+}
+
+.lesson-video iframe,
+.lesson-video video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+.lesson-resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.resource-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.lesson-live {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: grid;
+  gap: 8px;
+}
+
+.live-title {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.live-meta {
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.resource-link.live-primary {
+  font-weight: 600;
+}
