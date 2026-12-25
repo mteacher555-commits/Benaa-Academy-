@@ -27,6 +27,14 @@
     localStorage.setItem("benaa_points", String(state.points));
     localStorage.setItem("benaa_completed", JSON.stringify(state.completed));
   }
+function pickText(val, lang) {
+  if (!val) return "";
+  if (typeof val === "string") return val;
+  if (typeof val === "object") {
+    return val[lang] || val.ar || val.en || Object.values(val)[0] || "";
+  }
+  return String(val);
+}
 
   function applyTheme() {
     document.documentElement.setAttribute("data-theme", state.dark ? "dark" : "light");
@@ -59,76 +67,77 @@
   }
 
   function renderCourses() {
-    const grid = $("courses-grid");
-    if (!grid) return;
-    grid.innerHTML = "";
+  const grid = $("courses-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
 
-    Object.keys(catalog).forEach(function (key) {
-      const course = catalog[key];
-      const card = document.createElement("article");
-      card.className = "card course-card";
+  Object.keys(catalog).forEach(function (key) {
+    const course = catalog[key];
+    const card = document.createElement("article");
+    card.className = "card course-card";
 
-      const title = document.createElement("h3");
-      title.textContent = course.title || key;
+    const title = document.createElement("h3");
+    title.textContent = pickText(course.title, state.lang) || key;
 
-      const desc = document.createElement("p");
-      desc.textContent = course.description || "";
+    const desc = document.createElement("p");
+    desc.textContent = pickText(course.description, state.lang);
 
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.textContent = state.lang === "ar" ? "فتح المسار" : "Open Track";
-      btn.addEventListener("click", function () {
-        state.activeCourse = key;
-        renderLessons(key);
-      });
-
-      card.appendChild(title);
-      card.appendChild(desc);
-      card.appendChild(btn);
-      grid.appendChild(card);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = state.lang === "ar" ? "فتح المسار" : "Open Track";
+    btn.addEventListener("click", function () {
+      state.activeCourse = key;
+      renderLessons(key);
     });
-  }
 
-  function renderLessons(courseKey) {
-    const panel = $("lessons-panel");
-    const list = $("lessons-list");
-    const titleEl = $("lessons-title");
-    const course = catalog[courseKey];
-    if (!panel || !list || !course) return;
+    card.appendChild(title);
+    card.appendChild(desc);
+    card.appendChild(btn);
+    grid.appendChild(card);
+  });
+}
 
-    panel.hidden = false;
-    if (titleEl) titleEl.textContent = course.title || courseKey;
-    list.innerHTML = "";
+function renderLessons(courseKey) {
+  const panel = $("lessons-panel");
+  const list = $("lessons-list");
+  const titleEl = $("lessons-title");
+  const course = catalog[courseKey];
+  if (!panel || !list || !course) return;
 
-    (course.lessons || []).forEach(function (lesson, idx) {
-      const id = courseKey + ":" + (lesson.id || idx);
-      const isDone = state.completed.indexOf(id) !== -1;
+  panel.hidden = false;
+  if (titleEl) titleEl.textContent = pickText(course.title, state.lang) || courseKey;
+  list.innerHTML = "";
 
-      const item = document.createElement("div");
-      item.className = "lesson-item";
+  (course.lessons || []).forEach(function (lesson, idx) {
+    const id = courseKey + ":" + (lesson.id || idx);
+    const isDone = state.completed.indexOf(id) !== -1;
 
-      const label = document.createElement("span");
-      label.textContent = lesson.title || "درس " + (idx + 1);
+    const item = document.createElement("div");
+    item.className = "lesson-item";
 
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = isDone ? "done" : "";
-      btn.textContent = isDone ? "مكتمل" : "إتمام (+15)";
-      btn.addEventListener("click", function () {
-        if (state.completed.indexOf(id) === -1) {
-          state.completed.push(id);
-          state.points += 15;
-          saveState();
-          updateStats();
-          renderLessons(courseKey);
-        }
-      });
+    const label = document.createElement("span");
+    label.textContent = pickText(lesson.title, state.lang) || ("درس " + (idx + 1));
 
-      item.appendChild(label);
-      item.appendChild(btn);
-      list.appendChild(item);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = isDone ? "done" : "";
+    btn.textContent = isDone ? "مكتمل" : "إتمام (+15)";
+    btn.addEventListener("click", function () {
+      if (state.completed.indexOf(id) === -1) {
+        state.completed.push(id);
+        state.points += 15;
+        saveState();
+        updateStats();
+        renderLessons(courseKey);
+      }
     });
-  }
+
+    item.appendChild(label);
+    item.appendChild(btn);
+    list.appendChild(item);
+  });
+}
+
 
   function bindEvents() {
     const langBtn = $("btn-lang");
