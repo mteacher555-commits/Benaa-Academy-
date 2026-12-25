@@ -17,28 +17,24 @@ window.BENAA_CATALOG = [
           en: "Set a steady daily portion linked with past revision, weekly review, and recitation."
         },
         video: "",
-        resources: [
-          { label: { ar: "مصحف مجمع الملك فهد (مرجع مساعد)", en: "Quran Complex (Ref)" }, url: "https://qurancomplex.gov.sa/" }
-        ]
+        resources: [{ label: { ar: "مصحف مجمع الملك فهد", en: "Quran Complex" }, url: "https://qurancomplex.gov.sa/" }]
       },
       {
         id: "qh-2",
         title: { ar: "الدرس 2: تثبيت الورد اليومي", en: "Lesson 2: Daily Revision" },
         summary: {
-          ar: "تقسيم الورد بعد الفجر أو قبل النوم وتدوين مواضع التشابه وعلاج النسيان بالربط.",
-          en: "Split your daily portion and log similar verses to strengthen retention."
+          ar: "تقسيم الورد بعد الفجر أو قبل النوم وتدوين مواضع التشابه.",
+          en: "Split your daily portion and log similar verses."
         },
         video: "",
-        resources: [
-          { label: { ar: "مصحف المدينة الرقمي (مرجع مساعد)", en: "Quran.com (Ref)" }, url: "https://quran.com/" }
-        ]
+        resources: []
       },
       {
         id: "qh-3",
-        title: { ar: "الدرس 3: جدول المراجعة الأسبوعية والختم", en: "Lesson 3: Weekly Review Cycle" },
+        title: { ar: "الدرس 3: المراجعة الأسبوعية", en: "Lesson 3: Weekly Review" },
         summary: {
-          ar: "تخصيص يوم للمراجعة التراكمية، واختبار ذاتي للآيات المتشابهة، وتسجيل ملاحظات التسميع لولي الأمر أو المعلم.",
-          en: "Dedicate a weekly cumulative review day, self-test similar verses, and log recitation notes."
+          ar: "تخصيص يوم للمراجعة التراكمية وتسجيل ملاحظات التسميع.",
+          en: "Dedicate a weekly cumulative review day."
         },
         video: "",
         resources: []
@@ -59,30 +55,28 @@ window.BENAA_CATALOG = [
         id: "qt-1",
         title: { ar: "الدرس 1: مخارج الحروف", en: "Lesson 1: Articulation Points" },
         summary: {
-          ar: "التعرف على المواضع الخمسة الرئيسية: الجوف، الحلق، اللسان، الشفتان، والخيشوم مع أمثلة.",
-          en: "Overview of the five main articulation areas with examples."
+          ar: "الجوف، الحلق، اللسان، الشفتان، والخيشوم مع أمثلة.",
+          en: "Five main articulation areas."
         },
         video: "",
-        resources: [
-          { label: { ar: "مرجع التجويد (مساعد)", en: "Tajweed Ref" }, url: "https://qurancomplex.gov.sa/" }
-        ]
+        resources: []
       },
       {
         id: "qt-2",
         title: { ar: "الدرس 2: النون الساكنة والتنوين", en: "Lesson 2: Noon Sakinah" },
         summary: {
-          ar: "التمييز العملي بين الإظهار، الإدغام، الإقلاب، والإخفاء مع التطبيق الصوتي المستمر.",
-          en: "Practical distinction between Idhar, Idgham, Iqlab, and Ikhfa."
+          ar: "الإظهار، الإدغام، الإقلاب، والإخفاء مع التطبيق الصوتي.",
+          en: "Idhar, Idgham, Iqlab, and Ikhfa."
         },
         video: "",
         resources: []
       },
       {
         id: "qt-3",
-        title: { ar: "الدرس 3: المدود والوقف والابتداء", en: "Lesson 3: Madd & Waqf" },
+        title: { ar: "الدرس 3: المدود والوقف", en: "Lesson 3: Madd & Waqf" },
         summary: {
-          ar: "ضبط أزمنة المد الطبيعي والواجب واللازم، ومراعاة الوقف التام والكافي للحفاظ على المعنى.",
-          en: "Balance Madd durations and pause rules to preserve meaning."
+          ar: "ضبط أزمنة المد ومراعاة الوقف للحفاظ على المعنى.",
+          en: "Balance Madd durations and pause rules."
         },
         video: "",
         resources: []
@@ -95,7 +89,7 @@ window.BENAA_CATALOG = [
     country: "global",
     access: "free",
     title: { ar: "الرقية الشرعية الثابتة والأذكار", en: "Ruqyah & Adhkar" },
-    desc: { ar: "آيات وأذكار ثابتة بضوابط شرعية", en: "Verified verses and supplications" },
+    desc: { ar: "آيات وأذكار ثابتة بضوابط شرعية", en: "Verified verses and adhkar" },
     meta: { ar: "مرجع نصي وصوتي", en: "Text & audio guide" },
     points: 10,
     lessons: [
@@ -103,32 +97,28 @@ window.BENAA_CATALOG = [
         id: "rg-1",
         title: { ar: "الدرس 1: أذكار الصباح والمساء", en: "Lesson 1: Morning & Evening Adhkar" },
         summary: {
-          ar: "مواظبة يومية مختصرة على الأذكار الثابتة مع استحضار المعنى والالتزام بالضوابط الشرعية.",
-          en: "Daily habit of verified morning and evening supplications."
+          ar: "مواظبة يومية مختصرة على الأذكار الثابتة مع استحضار المعنى.",
+          en: "Daily habit of verified adhkar."
         },
         video: "",
-        resources: [
-          { label: { ar: "حصن المسلم (مرجع مساعد)", en: "Hisn al-Muslim" }, url: "https://dorar.net/hadith/adhkar" }
-        ]
+        resources: [{ label: { ar: "حصن المسلم", en: "Hisn al-Muslim" }, url: "https://dorar.net/hadith/adhkar" }]
       },
       {
         id: "rg-2",
         title: { ar: "الدرس 2: آداب الرقية والالتزام", en: "Lesson 2: Etiquette of Ruqyah" },
         summary: {
-          ar: "الاعتماد على القرآن والسنة الثابتة، واليقين بالله، وتجنب الممارسات المجهولة أو الدجل.",
-          en: "Rely on verified Quran and Sunnah while avoiding unverified practices."
+          ar: "الاعتماد على القرآن والسنة الثابتة وتجنب الممارسات المجهولة.",
+          en: "Rely on verified Quran and Sunnah."
         },
         video: "",
-        resources: [
-          { label: { ar: "الموسوعة الحديثية (مرجع مساعد)", en: "Hadith Ref" }, url: "https://dorar.net/hadith" }
-        ]
+        resources: []
       },
       {
         id: "rg-3",
-        title: { ar: "الدرس 3: رقية النفس والأهل والبيت", en: "Lesson 3: Self & Family Ruqyah" },
+        title: { ar: "الدرس 3: رقية النفس والأهل", en: "Lesson 3: Self & Family Ruqyah" },
         summary: {
-          ar: "تلاوة الفاتحة والمعوذات وآية الكرسي بتدبر، والجمع بين الأخذ بالأسباب الشرعية والطبية عند الحاجة.",
-          en: "Recite Al-Fatihah, Al-Mu'awwidhat, and Ayat al-Kursi mindfully alongside medical care when needed."
+          ar: "تلاوة الفاتحة والمعوذات وآية الكرسي بتدبر.",
+          en: "Recite Al-Fatihah, Al-Mu'awwidhat, and Ayat al-Kursi."
         },
         video: "",
         resources: []
@@ -178,14 +168,66 @@ window.BENAA_CATALOG = [
         },
         video: "",
         resources: [
-          { label: { ar: "بنك المعرفة المصري (مرجع مساعد)", en: "EKB (Ref)" }, url: "https://www.ekb.eg/" }
-        ]
+          { label: { ar: "بنك المعرفة المصري (مرجع مساعد)", en: "EKB (Ref)" }, url: "
+  {
+    id: "kids-cartoon",
+    category: "kids",
+    country: "global",
+    access: "free",
+    title: { ar: "ركن الأطفال والكرتون التعليمي والترفيه الهادف", en: "Kids Educational Corner" },
+    desc: { ar: "محتوى مناسب للأعمار مع متابعة ولي الأمر", en: "Age-appropriate content" },
+    meta: { ar: "حماية خصوصية الطفل", en: "Child privacy protected" },
+    points: 15,
+    lessons: [
+      {
+        id: "kc-1",
+        title: { ar: "الدرس 1: قصة الأمانة والصدق", en: "Lesson 1: Story of Honesty" },
+        story: {
+          ar: "وجد عمر محفظة نقود في ساحة المدرسة، ففكر لحظة ثم قرر أن يسلمها فورًا إلى المعلم. وفي اليوم التالي شكره صاحب المحفظة وأثنى المعلم على أمانته أمام الجميع. تعلم عمر أن الأمانة تجلب المحبة والاحترام.",
+          en: "Omar found a wallet in the schoolyard. He immediately gave it to his teacher. The next day, the owner thanked him, and the teacher praised his honesty."
+        }
+      },
+      {
+        id: "kc-2",
+        title: { ar: "الدرس 2: قصة التعاون في الحديقة", en: "Lesson 2: Cooperation Story" },
+        story: {
+          ar: "أرادت سلمى وزملاؤها زراعة شتلات صغيرة، فتقاسموا الأدوار بين الحفر والسقي والترتيب. وبفضل التعاون أصبحت الحديقة جميلة في وقت قصير.",
+          en: "Salma and her friends shared tasks to plant saplings, making the garden bloom quickly."
+        }
       }
     ]
   },
   {
-    id: "english-academy",
-    category: "english",
+    id: "live-coaching-pro",
+    category: "quran",
     country: "global",
-    access: "free",
-    title: { ar: "اللغة الإنجليزية (من الصفر للم
+    access: "pro",
+    title: { ar: "حلقات التسميع المباشر وتقارير ولي الأمر والشهادات", en: "Live Coaching & Reports" },
+    desc: { ar: "متابعة مباشرة وتقارير دورية وشهادات", en: "Live sessions & reports" },
+    meta: { ar: "اشتراك اختياري", en: "Optional subscription" },
+    points: 40,
+    live: {
+      provider: "platform",
+      roomId: "benaa-live-circle",
+      meetingUrl: "https://meet.jit.si/benaa-live-circle",
+      schedule: {
+        ar: "يوميًا — 6:00 مساءً و9:00 مساءً",
+        en: "Daily — 6:00 PM & 9:00 PM"
+      },
+      hostNote: {
+        ar: "يمكن الدخول عبر غرفة المنصة أو إضافة روابط Zoom / Google Meet الخاصة بكل حلقة.",
+        en: "Join via the platform room or attach dedicated Zoom / Google Meet links."
+      }
+    },
+    lessons: [
+      {
+        id: "lc-1",
+        title: { ar: "الدرس 1: آلية حجز جلسة التسميع", en: "Lesson 1: Booking Live Session" },
+        summary: {
+          ar: "اختيار الموعد المناسب، تجهيز الميكروفون، وتسجيل الملاحظات لولي الأمر.",
+          en: "Pick a slot, test audio, and log notes for parents."
+        }
+      }
+    ]
+  }
+];
