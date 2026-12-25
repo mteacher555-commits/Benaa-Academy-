@@ -167,7 +167,14 @@
     }
     list.innerHTML = "";
 
-    const lessons = Array.isArray(course.lessons) ? course.lessons : [];
+     const rawLessons =
+  course.lessons ||
+  course.items ||
+  course.modules ||
+  course.units ||
+  (fallbackCatalog[courseKey] && fallbackCatalog[courseKey].lessons) ||
+  [];
+const lessons = Array.isArray(rawLessons) ? rawLessons : [];
     if (!lessons.length) {
       const empty = document.createElement("p");
       empty.textContent = state.lang === "ar"
