@@ -169,3 +169,25 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
   white-space: nowrap;
   flex-shrink: 0;
 }
+.lesson-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lesson-row button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.lesson-story {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 14px;
+  line-height: 1.7;
+  width: 100%;
+}
