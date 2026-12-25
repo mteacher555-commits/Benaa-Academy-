@@ -220,7 +220,8 @@ function renderLessons(courseKey) {
 
     const version = String(Date.now()).slice(-6);
     injectStandaloneModule("benaa-brand-identity-loader", "/brand_identity.js?v=" + version);
-  }
+  injectStandaloneModule("benaa-daily-challenges-loader", "/daily-challenges.js?v=" + version);
+
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
