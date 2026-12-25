@@ -167,14 +167,17 @@
     }
     list.innerHTML = "";
 
-     const rawLessons =
-  course.lessons ||
-  course.items ||
-  course.modules ||
-  course.units ||
-  (fallbackCatalog[courseKey] && fallbackCatalog[courseKey].lessons) ||
-  [];
-const lessons = Array.isArray(rawLessons) ? rawLessons : [];
+         const candidates = [
+      course.lessons,
+      course.items,
+      course.modules,
+      course.units,
+      fallbackCatalog[courseKey] && fallbackCatalog[courseKey].lessons
+    ];
+    const lessons = candidates.find(function (arr) {
+      return Array.isArray(arr) && arr.length > 0;
+    }) || [];
+
     if (!lessons.length) {
       const empty = document.createElement("p");
       empty.textContent = state.lang === "ar"
