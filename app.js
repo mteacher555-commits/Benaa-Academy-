@@ -107,8 +107,10 @@
     if (!panel || !list || !course) return;
 
     panel.hidden = false;
-    if (titleEl) titleEl.textContent = pickText(course.title, state.lang) || courseKey;
-    list.innerHTML = "";
+panel.removeAttribute("hidden");
+panel.style.display = "block";
+panel.scrollIntoView({ behavior: "smooth", block: "start" });
+
 
     (course.lessons || []).forEach(function (lesson, idx) {
       const id = courseKey + ":" + (lesson.id || idx);
@@ -171,12 +173,18 @@
       });
     }
 
-    const quizBtn = $("btn-quick-quiz");
+        const quizBtn = $("btn-quick-quiz");
     if (quizBtn) {
       quizBtn.addEventListener("click", function () {
-        state.points += 10;
-        saveState();
-        updateStats();
+        const answer = prompt("اختبار سريع: ما السورة التي تبدأ بالحمد لله رب العالمين؟\n1) الفاتحة  2) الإخلاص  3) الناس");
+        if (answer && (answer.trim() === "1" || answer.trim().includes("الفاتحة"))) {
+          state.points += 10;
+          saveState();
+          updateStats();
+          alert("إجابة صحيحة! تمت إضافة 10 نقاط.");
+        } else if (answer !== null) {
+          alert("حاول مرة أخرى — الإجابة الصحيحة هي: الفاتحة.");
+        }
       });
     }
 
