@@ -9,8 +9,28 @@ window.BENAA_CATALOG = [
     meta: { ar: "متابعة مباشرة اختيارية", en: "Optional live coaching" },
     points: 25,
     lessons: [
-      { id: "qh-1", title: { ar: "الدرس 1: خطة الحفظ والمراجعة", en: "Lesson 1: Memorization Plan" } },
-      { id: "qh-2", title: { ar: "الدرس 2: تثبيت الورد اليومي", en: "Lesson 2: Daily Revision" } }
+      {
+        id: "qh-1",
+        title: { ar: "الدرس 1: خطة الحفظ والمراجعة", en: "Lesson 1: Memorization Plan" },
+        summary: {
+          ar: "تحديد مقدار ثابت يوميًا مع ربط الجديد بالمحفوظ القديم ومراجعة أسبوعية.",
+          en: "Set a steady daily portion linked with past revision and weekly review."
+        },
+        resources: [
+          { label: { ar: "مصحف مجمع الملك فهد", en: "Quran Complex" }, url: "https://qurancomplex.gov.sa/" }
+        ]
+      },
+      {
+        id: "qh-2",
+        title: { ar: "الدرس 2: تثبيت الورد اليومي", en: "Lesson 2: Daily Revision" },
+        summary: {
+          ar: "تقسيم الورد بعد الفجر أو قبل النوم وتدوين مواضع التشابه.",
+          en: "Split your daily portion and log similar verses."
+        },
+        resources: [
+          { label: { ar: "مصحف المدينة الرقمي", en: "Quran.com" }, url: "https://quran.com/" }
+        ]
+      }
     ]
   },
   {
@@ -23,8 +43,25 @@ window.BENAA_CATALOG = [
     meta: { ar: "دروس مجانية", en: "Free lessons" },
     points: 20,
     lessons: [
-      { id: "qt-1", title: { ar: "الدرس 1: مخارج الحروف", en: "Lesson 1: Articulation Points" } },
-      { id: "qt-2", title: { ar: "الدرس 2: النون الساكنة والتنوين", en: "Lesson 2: Noon Sakinah" } }
+      {
+        id: "qt-1",
+        title: { ar: "الدرس 1: مخارج الحروف", en: "Lesson 1: Articulation Points" },
+        summary: {
+          ar: "التعرف على المواضع الخمسة الرئيسية: الجوف، الحلق، اللسان، الشفتان، والخيشوم.",
+          en: "Overview of the five main articulation areas."
+        },
+        resources: [
+          { label: { ar: "مرجع التجويد", en: "Tajweed Reference" }, url: "https://qurancomplex.gov.sa/" }
+        ]
+      },
+      {
+        id: "qt-2",
+        title: { ar: "الدرس 2: النون الساكنة والتنوين", en: "Lesson 2: Noon Sakinah" },
+        summary: {
+          ar: "التمييز العملي بين الإظهار، الإدغام، الإقلاب، والإخفاء مع التطبيق الصوتي.",
+          en: "Practical distinction between Idhar, Idgham, Iqlab, and Ikhfa."
+        }
+      }
     ]
   },
   {
@@ -37,7 +74,17 @@ window.BENAA_CATALOG = [
     meta: { ar: "مرجع نصي وصوتي", en: "Text & audio guide" },
     points: 10,
     lessons: [
-      { id: "rg-1", title: { ar: "الدرس 1: أذكار الصباح والمساء", en: "Lesson 1: Morning & Evening Adhkar" } }
+      {
+        id: "rg-1",
+        title: { ar: "الدرس 1: أذكار الصباح والمساء", en: "Lesson 1: Morning & Evening Adhkar" },
+        summary: {
+          ar: "مواظبة يومية مختصرة على الأذكار الثابتة مع استحضار المعنى.",
+          en: "Daily habit of verified morning and evening supplications."
+        },
+        resources: [
+          { label: { ar: "حصن المسلم", en: "Hisn al-Muslim" }, url: "https://dorar.net/hadith/adhkar" }
+        ]
+      }
     ]
   },
   {
@@ -50,7 +97,17 @@ window.BENAA_CATALOG = [
     meta: { ar: "ابتدائي • إعدادي • ثانوي", en: "Primary • Middle • High" },
     points: 20,
     lessons: [
-      { id: "cg-1", title: { ar: "الدرس 1: تنظيم المذاكرة والملخصات", en: "Lesson 1: Study Guide" } }
+      {
+        id: "cg-1",
+        title: { ar: "الدرس 1: تنظيم المذاكرة والملخصات", en: "Lesson 1: Study Guide" },
+        summary: {
+          ar: "تحويل الدروس إلى خرائط مفاهيم وأسئلة مراجعة قصيرة قبل الاختبارات.",
+          en: "Turn chapters into concept maps and short self-quizzes."
+        },
+        resources: [
+          { label: { ar: "منصة عين التعليمية", en: "IEN Portal" }, url: "https://ien.edu.sa/" }
+        ]
+      }
     ]
   },
   {
@@ -63,7 +120,17 @@ window.BENAA_CATALOG = [
     meta: { ar: "شامل للتعليم العام والفني", en: "General & technical" },
     points: 20,
     lessons: [
-      { id: "ca-1", title: { ar: "الدرس 1: خريطة المنهج والاختبارات", en: "Lesson 1: Syllabus & Tests" } }
+      {
+        id: "ca-1",
+        title: { ar: "الدرس 1: خريطة المنهج والاختبارات", en: "Lesson 1: Syllabus & Tests" },
+        summary: {
+          ar: "توزيع الفصول الدراسية والتطبيقات العملية والملفات المرجعية لكل مادة.",
+          en: "Organize semesters, labs, and reference sheets per subject."
+        },
+        resources: [
+          { label: { ar: "بنك المعرفة المصري", en: "EKB" }, url: "https://www.ekb.eg/" }
+        ]
+      }
     ]
   },
   {
@@ -76,7 +143,17 @@ window.BENAA_CATALOG = [
     meta: { ar: "مستويات A1 - C1", en: "Levels A1 - C1" },
     points: 15,
     lessons: [
-      { id: "en-1", title: { ar: "الدرس 1: أساسيات التحية والتعارف", en: "Lesson 1: Greetings" } }
+      {
+        id: "en-1",
+        title: { ar: "الدرس 1: أساسيات التحية والتعارف", en: "Lesson 1: Greetings" },
+        summary: {
+          ar: "عبارات التعارف اليومية ونطقها الصحيح مع تمرين قصير على تكوين جملة.",
+          en: "Everyday introductions and pronunciation practice."
+        },
+        resources: [
+          { label: { ar: "British Council LearnEnglish", en: "LearnEnglish" }, url: "https://learnenglish.britishcouncil.org/" }
+        ]
+      }
     ]
   },
   {
@@ -89,7 +166,14 @@ window.BENAA_CATALOG = [
     meta: { ar: "تفاعلي ثنائي اللغة", en: "Bilingual interactive" },
     points: 15,
     lessons: [
-      { id: "ar-1", title: { ar: "الدرس 1: الحروف العربية الأساسية", en: "Lesson 1: Arabic Alphabet" } }
+      {
+        id: "ar-1",
+        title: { ar: "الدرس 1: الحروف العربية الأساسية", en: "Lesson 1: Arabic Alphabet" },
+        summary: {
+          ar: "أشكال الحروف في أول الكلمة ووسطها وآخرها مع أمثلة صوتية بسيطة.",
+          en: "Letter forms in initial, medial, and final positions."
+        }
+      }
     ]
   },
   {
@@ -102,7 +186,17 @@ window.BENAA_CATALOG = [
     meta: { ar: "مشاريع تطبيقية", en: "Hands-on projects" },
     points: 25,
     lessons: [
-      { id: "pt-1", title: { ar: "الدرس 1: كيف تعمل مواقع الويب", en: "Lesson 1: How Web Works" } }
+      {
+        id: "pt-1",
+        title: { ar: "الدرس 1: كيف تعمل مواقع الويب", en: "Lesson 1: How Web Works" },
+        summary: {
+          ar: "العلاقة بين HTML للبنية، CSS للتنسيق، وJavaScript للتفاعل في المتصفح.",
+          en: "How HTML, CSS, and JavaScript work together in the browser."
+        },
+        resources: [
+          { label: { ar: "MDN Web Docs", en: "MDN Web Docs" }, url: "https://developer.mozilla.org/" }
+        ]
+      }
     ]
   },
   {
@@ -115,7 +209,17 @@ window.BENAA_CATALOG = [
     meta: { ar: "إرشادي وتوعوي", en: "Educational guide" },
     points: 15,
     lessons: [
-      { id: "hn-1", title: { ar: "الدرس 1: أساسيات التغذية المتوازنة", en: "Lesson 1: Balanced Nutrition" } }
+      {
+        id: "hn-1",
+        title: { ar: "الدرس 1: أساسيات التغذية المتوازنة", en: "Lesson 1: Balanced Nutrition" },
+        summary: {
+          ar: "توازن الحصص الغذائية والماء والنوم والنشاط البدني اليومي.",
+          en: "Balancing portions, hydration, sleep, and daily activity."
+        },
+        resources: [
+          { label: { ar: "منظمة الصحة العالمية", en: "WHO Health Topics" }, url: "https://www.who.int/health-topics" }
+        ]
+      }
     ]
   },
   {
@@ -135,6 +239,14 @@ window.BENAA_CATALOG = [
           ar: "وجد عمر محفظة نقود في ساحة المدرسة، ففكر لحظة ثم قرر أن يسلمها فورًا إلى المعلم. وفي اليوم التالي شكره صاحب المحفظة وأثنى المعلم على أمانته أمام الجميع. تعلم عمر أن الأمانة تجلب المحبة والاحترام.",
           en: "Omar found a wallet in the schoolyard. He immediately gave it to his teacher. The next day, the owner thanked him, and the teacher praised his honesty."
         }
+      },
+      {
+        id: "kc-2",
+        title: { ar: "الدرس 2: قصة التعاون في الحديقة", en: "Lesson 2: Cooperation Story" },
+        story: {
+          ar: "أرادت سلمى وزملاؤها زراعة شتلات صغيرة، فتقاسموا الأدوار بين الحفر والسقي والترتيب. وبفضل التعاون أصبحت الحديقة جميلة في وقت قصير.",
+          en: "Salma and her friends shared tasks to plant saplings, making the garden bloom quickly."
+        }
       }
     ]
   },
@@ -147,8 +259,28 @@ window.BENAA_CATALOG = [
     desc: { ar: "متابعة مباشرة وتقارير دورية وشهادات", en: "Live sessions & reports" },
     meta: { ar: "اشتراك اختياري", en: "Optional subscription" },
     points: 40,
+    live: {
+      provider: "platform",
+      roomId: "benaa-live-circle",
+      meetingUrl: "https://meet.jit.si/benaa-live-circle",
+      schedule: {
+        ar: "يوميًا — 6:00 مساءً و9:00 مساءً",
+        en: "Daily — 6:00 PM & 9:00 PM"
+      },
+      hostNote: {
+        ar: "يمكن الدخول عبر غرفة المنصة أو إضافة روابط Zoom / Google Meet الخاصة بكل حلقة.",
+        en: "Join via the platform room or attach dedicated Zoom / Google Meet links."
+      }
+    },
     lessons: [
-      { id: "lc-1", title: { ar: "الدرس 1: آلية حجز جلسة التسميع", en: "Lesson 1: Booking Live Session" } }
+      {
+        id: "lc-1",
+        title: { ar: "الدرس 1: آلية حجز جلسة التسميع", en: "Lesson 1: Booking Live Session" },
+        summary: {
+          ar: "اختيار الموعد المناسب، تجهيز الميكروفون، وتسجيل الملاحظات لولي الأمر.",
+          en: "Pick a slot, test audio, and log notes for parents."
+        }
+      }
     ]
   }
 ];
