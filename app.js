@@ -230,3 +230,11 @@ Points: ${state.points}`
     loadOrdered(['./quran-data.js', './quran-tafsir.js', './quran-player.js'], 0);
   }
 })();
+(function () {
+  if (document.getElementById('benaa-brand-identity-loader')) return;
+  var s = document.createElement('script');
+  s.id = 'benaa-brand-identity-loader';
+  s.src = '/brand_identity.js';
+  s.defer = true;
+  document.head.appendChild(s);
+})();
