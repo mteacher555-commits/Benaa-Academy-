@@ -8,12 +8,12 @@ window.BENAA_CATALOG = [
     desc: { ar: "مسارات حفظ ومراجعة منظمة", en: "Structured memorization tracks" },
     meta: { ar: "متابعة مباشرة اختيارية", en: "Optional live coaching" },
     points: 25,
-        lessons: [
+    lessons: [
       {
         id: "qh-1",
         title: { ar: "الدرس 1: خطة الحفظ والمراجعة", en: "Lesson 1: Memorization Plan" },
         summary: {
-          ar: "تحديد مقدار ثابت يوميًا (ربع أو نصف صفحة حسب القدرة)، ربط الجديد بالمحفوظ القديم، ومراجعة أسبوعية وتسميع دوري.",
+          ar: "تحديد مقدار ثابت يوميًا مع ربط الجديد بالمحفوظ القديم ومراجعة أسبوعية وتسميع دوري.",
           en: "Set a steady daily portion linked with past revision, weekly review, and recitation."
         },
         video: "",
@@ -25,7 +25,7 @@ window.BENAA_CATALOG = [
         id: "qh-2",
         title: { ar: "الدرس 2: تثبيت الورد اليومي", en: "Lesson 2: Daily Revision" },
         summary: {
-          ar: "تقسيم الورد بعد الفجر أو قبل النوم، تدوين مواضع التشابه، وعلاج النسيان بالربط لا بالاستعجال.",
+          ar: "تقسيم الورد بعد الفجر أو قبل النوم وتدوين مواضع التشابه وعلاج النسيان بالربط.",
           en: "Split your daily portion and log similar verses to strengthen retention."
         },
         video: "",
@@ -42,13 +42,25 @@ window.BENAA_CATALOG = [
         },
         video: "",
         resources: []
-          lessons: [
+      }
+    ]
+  },
+  {
+    id: "quran-tajweed",
+    category: "quran",
+    country: "global",
+    access: "free",
+    title: { ar: "تحسين التلاوة وأحكام التجويد", en: "Tajweed & Recitation" },
+    desc: { ar: "مخارج الحروف وأحكام النون والميم", en: "Articulation and rules" },
+    meta: { ar: "دروس مجانية", en: "Free lessons" },
+    points: 20,
+    lessons: [
       {
         id: "qt-1",
         title: { ar: "الدرس 1: مخارج الحروف", en: "Lesson 1: Articulation Points" },
         summary: {
-          ar: "المواضع الخمسة الرئيسية: الجوف، الحلق، اللسان، الشفتان، والخيشوم، مع تدريب عملي على صفاء النطق.",
-          en: "Overview of the five main articulation areas with practical clarity drills."
+          ar: "التعرف على المواضع الخمسة الرئيسية: الجوف، الحلق، اللسان، الشفتان، والخيشوم مع أمثلة.",
+          en: "Overview of the five main articulation areas with examples."
         },
         video: "",
         resources: [
@@ -59,7 +71,7 @@ window.BENAA_CATALOG = [
         id: "qt-2",
         title: { ar: "الدرس 2: النون الساكنة والتنوين", en: "Lesson 2: Noon Sakinah" },
         summary: {
-          ar: "التمييز العملي بين الإظهار، الإدغام، الإقلاب، والإخفاء مع تطبيق صوتي من قصار السور.",
+          ar: "التمييز العملي بين الإظهار، الإدغام، الإقلاب، والإخفاء مع التطبيق الصوتي المستمر.",
           en: "Practical distinction between Idhar, Idgham, Iqlab, and Ikhfa."
         },
         video: "",
@@ -73,7 +85,20 @@ window.BENAA_CATALOG = [
           en: "Balance Madd durations and pause rules to preserve meaning."
         },
         video: "",
-            ]
+        resources: []
+      }
+    ]
+  },
+  {
+    id: "ruqyah-guide",
+    category: "ruqyah",
+    country: "global",
+    access: "free",
+    title: { ar: "الرقية الشرعية الثابتة والأذكار", en: "Ruqyah & Adhkar" },
+    desc: { ar: "آيات وأذكار ثابتة بضوابط شرعية", en: "Verified verses and supplications" },
+    meta: { ar: "مرجع نصي وصوتي", en: "Text & audio guide" },
+    points: 10,
+    lessons: [
       {
         id: "rg-1",
         title: { ar: "الدرس 1: أذكار الصباح والمساء", en: "Lesson 1: Morning & Evening Adhkar" },
@@ -109,7 +134,6 @@ window.BENAA_CATALOG = [
         resources: []
       }
     ]
-
   },
   {
     id: "curr-gulf",
@@ -128,7 +152,9 @@ window.BENAA_CATALOG = [
           ar: "تحويل الدروس إلى خرائط مفاهيم وأسئلة مراجعة قصيرة قبل الاختبارات.",
           en: "Turn chapters into concept maps and short self-quizzes."
         },
+        video: "",
         resources: [
+          { label: { ar: "مرجع رسمي خارجي (للاطلاع فقط)", en: "External Official Reference" }, url: "https://ien.edu.sa/" }
         ]
       }
     ]
@@ -150,8 +176,9 @@ window.BENAA_CATALOG = [
           ar: "توزيع الفصول الدراسية والتطبيقات العملية والملفات المرجعية لكل مادة.",
           en: "Organize semesters, labs, and reference sheets per subject."
         },
+        video: "",
         resources: [
-          { label: { ar: "بنك المعرفة المصري", en: "EKB" }, url: "https://www.ekb.eg/" }
+          { label: { ar: "بنك المعرفة المصري (مرجع مساعد)", en: "EKB (Ref)" }, url: "https://www.ekb.eg/" }
         ]
       }
     ]
@@ -161,149 +188,4 @@ window.BENAA_CATALOG = [
     category: "english",
     country: "global",
     access: "free",
-    title: { ar: "اللغة الإنجليزية (من الصفر للمحادثة)", en: "English Academy" },
-    desc: { ar: "قواعد ومحادثة وتحديد مستوى", en: "Grammar, speaking & placement" },
-    meta: { ar: "مستويات A1 - C1", en: "Levels A1 - C1" },
-    points: 15,
-    lessons: [
-      {
-        id: "en-1",
-        title: { ar: "الدرس 1: أساسيات التحية والتعارف", en: "Lesson 1: Greetings" },
-        summary: {
-          ar: "عبارات التعارف اليومية ونطقها الصحيح مع تمرين قصير على تكوين جملة.",
-          en: "Everyday introductions and pronunciation practice."
-        },
-        resources: [
-          { label: { ar: "British Council LearnEnglish", en: "LearnEnglish" }, url: "https://learnenglish.britishcouncil.org/" }
-        ]
-      }
-    ]
-  },
-  {
-    id: "arabic-non-native",
-    category: "non_native",
-    country: "global",
-    access: "free",
-    title: { ar: "تعليم العربية لغير الناطقين", en: "Arabic for Non-Natives" },
-    desc: { ar: "حروف وحوارات يومية مبسطة", en: "Alphabet and daily dialogues" },
-    meta: { ar: "تفاعلي ثنائي اللغة", en: "Bilingual interactive" },
-    points: 15,
-    lessons: [
-      {
-        id: "ar-1",
-        title: { ar: "الدرس 1: الحروف العربية الأساسية", en: "Lesson 1: Arabic Alphabet" },
-        summary: {
-          ar: "أشكال الحروف في أول الكلمة ووسطها وآخرها مع أمثلة صوتية بسيطة.",
-          en: "Letter forms in initial, medial, and final positions."
-        }
-      }
-    ]
-  },
-  {
-    id: "programming-tech",
-    category: "tech",
-    country: "global",
-    access: "free",
-    title: { ar: "البرمجة والتكنولوجيا والمهارات الرقمية", en: "Programming & Tech" },
-    desc: { ar: "أساسيات الويب وبناء المشاريع", en: "Web fundamentals & projects" },
-    meta: { ar: "مشاريع تطبيقية", en: "Hands-on projects" },
-    points: 25,
-    lessons: [
-      {
-        id: "pt-1",
-        title: { ar: "الدرس 1: كيف تعمل مواقع الويب", en: "Lesson 1: How Web Works" },
-        summary: {
-          ar: "العلاقة بين HTML للبنية، CSS للتنسيق، وJavaScript للتفاعل في المتصفح.",
-          en: "How HTML, CSS, and JavaScript work together in the browser."
-        },
-        resources: [
-          { label: { ar: "MDN Web Docs", en: "MDN Web Docs" }, url: "https://developer.mozilla.org/" }
-        ]
-      }
-    ]
-  },
-  {
-    id: "health-nutrition",
-    category: "health",
-    country: "global",
-    access: "free",
-    title: { ar: "الصحة والتغذية العلاجية والسليمة والرياضة", en: "Health & Nutrition" },
-    desc: { ar: "إرشادات التغذية وجداول الحركة", en: "Nutrition & movement guides" },
-    meta: { ar: "إرشادي وتوعوي", en: "Educational guide" },
-    points: 15,
-    lessons: [
-      {
-        id: "hn-1",
-        title: { ar: "الدرس 1: أساسيات التغذية المتوازنة", en: "Lesson 1: Balanced Nutrition" },
-        summary: {
-          ar: "توازن الحصص الغذائية والماء والنوم والنشاط البدني اليومي.",
-          en: "Balancing portions, hydration, sleep, and daily activity."
-        },
-        resources: [
-          { label: { ar: "منظمة الصحة العالمية", en: "WHO Health Topics" }, url: "https://www.who.int/health-topics" }
-        ]
-      }
-    ]
-  },
-  {
-    id: "kids-cartoon",
-    category: "kids",
-    country: "global",
-    access: "free",
-    title: { ar: "ركن الأطفال والكرتون التعليمي والترفيه الهادف", en: "Kids Educational Corner" },
-    desc: { ar: "محتوى مناسب للأعمار مع متابعة ولي الأمر", en: "Age-appropriate content" },
-    meta: { ar: "حماية خصوصية الطفل", en: "Child privacy protected" },
-    points: 15,
-    lessons: [
-      {
-        id: "kc-1",
-        title: { ar: "الدرس 1: قصة الأمانة والصدق", en: "Lesson 1: Story of Honesty" },
-        story: {
-          ar: "وجد عمر محفظة نقود في ساحة المدرسة، ففكر لحظة ثم قرر أن يسلمها فورًا إلى المعلم. وفي اليوم التالي شكره صاحب المحفظة وأثنى المعلم على أمانته أمام الجميع. تعلم عمر أن الأمانة تجلب المحبة والاحترام.",
-          en: "Omar found a wallet in the schoolyard. He immediately gave it to his teacher. The next day, the owner thanked him, and the teacher praised his honesty."
-        }
-      },
-      {
-        id: "kc-2",
-        title: { ar: "الدرس 2: قصة التعاون في الحديقة", en: "Lesson 2: Cooperation Story" },
-        story: {
-          ar: "أرادت سلمى وزملاؤها زراعة شتلات صغيرة، فتقاسموا الأدوار بين الحفر والسقي والترتيب. وبفضل التعاون أصبحت الحديقة جميلة في وقت قصير.",
-          en: "Salma and her friends shared tasks to plant saplings, making the garden bloom quickly."
-        }
-      }
-    ]
-  },
-  {
-    id: "live-coaching-pro",
-    category: "quran",
-    country: "global",
-    access: "pro",
-    title: { ar: "حلقات التسميع المباشر وتقارير ولي الأمر والشهادات", en: "Live Coaching & Reports" },
-    desc: { ar: "متابعة مباشرة وتقارير دورية وشهادات", en: "Live sessions & reports" },
-    meta: { ar: "اشتراك اختياري", en: "Optional subscription" },
-    points: 40,
-    live: {
-      provider: "platform",
-      roomId: "benaa-live-circle",
-      meetingUrl: "https://meet.jit.si/benaa-live-circle",
-      schedule: {
-        ar: "يوميًا — 6:00 مساءً و9:00 مساءً",
-        en: "Daily — 6:00 PM & 9:00 PM"
-      },
-      hostNote: {
-        ar: "يمكن الدخول عبر غرفة المنصة أو إضافة روابط Zoom / Google Meet الخاصة بكل حلقة.",
-        en: "Join via the platform room or attach dedicated Zoom / Google Meet links."
-      }
-    },
-    lessons: [
-      {
-        id: "lc-1",
-        title: { ar: "الدرس 1: آلية حجز جلسة التسميع", en: "Lesson 1: Booking Live Session" },
-        summary: {
-          ar: "اختيار الموعد المناسب، تجهيز الميكروفون، وتسجيل الملاحظات لولي الأمر.",
-          en: "Pick a slot, test audio, and log notes for parents."
-        }
-      }
-    ]
-  }
-];
+    title: { ar: "اللغة الإنجليزية (من الصفر للم
