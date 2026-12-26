@@ -164,7 +164,18 @@ window.BENAA_CATALOG = [
       {
         id: "kc-1",
         title: { ar: "الدرس 1: قصة الأمانة", en: "Lesson 1: Honesty" },
-        story: { ar: "قصة قصيرة عن الصدق والأمانة.", en: "Short story on honesty." }
+        summary: { ar: "قصة قصيرة عن الصدق والأمانة.", en: "Short story on honesty." },
+        story: { ar: "وجد عمر محفظة فسلمها لمعلمه، فتعلم قيمة الأمانة.", en: "Omar returned a found wallet." },
+        video: "",
+        resources: []
+      },
+      {
+        id: "kc-2",
+        title: { ar: "الدرس 2: قصة التعاون", en: "Lesson 2: Cooperation" },
+        summary: { ar: "قصة قصيرة عن التعاون في الحديقة.", en: "Short story on cooperation." },
+        story: { ar: "تعاونت سلمى وزملاؤها في زراعة الحديقة بسرعة.", en: "Salma and friends planted together." },
+        video: "",
+        resources: []
       }
     ]
   }
