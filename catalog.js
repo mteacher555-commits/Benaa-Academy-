@@ -186,3 +186,61 @@ window.BENAA_CATALOG = [
     ]
   }
 ];
+
+window.BENAA_PLANS = [
+  {
+    id: "free",
+    price: { ar: "مجاني", en: "Free" },
+    badge: { ar: "الباقة الأساسية", en: "Starter" },
+    name: { ar: "مجاني (للجميع)", en: "Free Starter" },
+    features: {
+      ar: [
+        "الوصول للمسارات المجانية الأساسية",
+        "اختبارات سريعة وتجميع نقاط",
+        "خزينة مراجعة أساسية"
+      ],
+      en: [
+        "Access to core free tracks",
+        "Quick quizzes & points",
+        "Basic review vault"
+      ]
+    }
+  },
+  {
+    id: "family",
+    recommended: true,
+    price: { ar: "9$ / شهرياً", en: "$9 / mo" },
+    badge: { ar: "الأكثر اختياراً", en: "Most Popular" },
+    name: { ar: "باقة الأسرة", en: "Family Arena" },
+    features: {
+      ar: [
+        "حتى 5 أفراد في حساب عائلي واحد",
+        "تقرير تقدم أسبوعي لولي الأمر",
+        "تحدي الأسرة والمنافسات العائلية"
+      ],
+      en: [
+        "Up to 5 family members",
+        "Weekly parent progress report",
+        "Family challenges & league"
+      ]
+    }
+  },
+  {
+    id: "pro",
+    price: { ar: "19$ / شهرياً", en: "$19 / mo" },
+    badge: { ar: "للمتفوقين والمعلمين", en: "Pro & Educator" },
+    name: { ar: "المتفوق والمعلم", en: "Pro & Educator" },
+    features: {
+      ar: [
+        "بنوك أسئلة موسعة ومناهج دولية",
+        "شهادات إنجاز قابلة للتحقق",
+        "إدارة فصول ومجموعات طلابية"
+      ],
+      en: [
+        "Expanded question banks & global tracks",
+        "Verifiable certificates",
+        "Class & group management"
+      ]
+    }
+  }
+];
