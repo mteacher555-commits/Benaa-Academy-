@@ -1,0 +1,234 @@
+{
+  "meta": {
+    "academy": "Benaa Global Academy",
+    "version": "1.0.0",
+    "supportedLocales": ["ar", "en"],
+    "defaultLocale": "ar",
+    "season": {
+      "id": "itqan-2026-s1",
+      "name": { "ar": "موسم الإتقان العالمي", "en": "Global Mastery Season" },
+      "dailyPointsCap": 150,
+      "fairnessRules": {
+        "separateAgeCohorts": true,
+        "separateFamilyLeague": true,
+        "requireSpacedReviewForVaultClear": true
+      }
+    }
+  },
+  "taxonomies": {
+    "systems": [
+      { "id": "national-gulf", "ar": "مناهج خليجية", "en": "Gulf Curricula" },
+      { "id": "national-arab", "ar": "مناهج عربية", "en": "Arab Curricula" },
+      { "id": "british", "ar": "المنهج البريطاني", "en": "British Curriculum" },
+      { "id": "ib", "ar": "البكالوريا الدولية (IB)", "en": "International Baccalaureate (IB)" },
+      { "id": "global-tracks", "ar": "مسارات عالمية حرة", "en": "Global Open Tracks" }
+    ],
+    "stages": [
+      { "id": "early", "ar": "الطفولة المبكرة", "en": "Early Years" },
+      { "id": "primary", "ar": "الابتدائي", "en": "Primary" },
+      { "id": "middle", "ar": "الإعدادي", "en": "Middle School" },
+      { "id": "high", "ar": "الثانوي", "en": "High School" },
+      { "id": "all-ages", "ar": "للجميع والأسرة", "en": "All Ages & Family" }
+    ]
+  },
+  "tracks": [
+    {
+      "id": "intl-math-core",
+      "category": "school",
+      "systems": ["british", "ib", "national-gulf", "national-arab"],
+      "stages": ["primary", "middle", "high"],
+      "access": "freemium",
+      "title": { "ar": "الرياضيات التفاعلية الدولية", "en": "International Interactive Math" },
+      "summary": {
+        "ar": "مفاهيم الجبر والهندسة والمنطق مع تمارين متدرجة تناسب المناهج الدولية والوطنية.",
+        "en": "Algebra, geometry, and logic with graded practice aligned to global and national standards."
+      },
+      "lessonsCount": 24,
+      "pointsPerLesson": 15,
+      "tags": ["stem", "exam-prep", "bilingual"]
+    },
+    {
+      "id": "intl-science-lab",
+      "category": "school",
+      "systems": ["british", "ib"],
+      "stages": ["middle", "high"],
+      "access": "family",
+      "title": { "ar": "العلوم والمختبر الافتراضي", "en": "Science & Virtual Lab" },
+      "summary": {
+        "ar": "تجارب مبسطة في الفيزياء والكيمياء والأحياء مع خرائط مفاهيم واختبارات تشخيصية.",
+        "en": "Guided physics, chemistry, and biology simulations with concept maps and diagnostics."
+      },
+      "lessonsCount": 18,
+      "pointsPerLesson": 20,
+      "tags": ["ib", "igcse", "lab"]
+    },
+    {
+      "id": "quran-hifz-spaced",
+      "category": "quran",
+      "systems": ["global-tracks"],
+      "stages": ["early", "primary", "middle", "high", "all-ages"],
+      "access": "free",
+      "title": { "ar": "حفظ ومراجعة القرآن الكريم", "en": "Quran Memorization & Spaced Review" },
+      "summary": {
+        "ar": "أوراد يومية قابلة للتخصيص، جداول مراجعة متباعدة، ومتابعة للآباء والمعلمين.",
+        "en": "Customizable daily portions, spaced-repetition schedules, and guardian/teacher tracking."
+      },
+      "lessonsCount": 30,
+      "pointsPerLesson": 20,
+      "tags": ["hifz", "streak", "family-friendly"]
+    },
+    {
+      "id": "tajweed-arabic-foundations",
+      "category": "quran",
+      "systems": ["global-tracks", "national-arab"],
+      "stages": ["early", "primary", "middle", "all-ages"],
+      "access": "freemium",
+      "title": { "ar": "التجويد وتأسيس اللغة العربية", "en": "Tajweed & Arabic Foundations" },
+      "summary": {
+        "ar": "مخارج الحروف، أحكام التلاوة، والقراءة السليمة لغير الناطقين والناطقين بالعربية.",
+        "en": "Articulation points, recitation rules, and structured reading for native and learners."
+      },
+      "lessonsCount": 16,
+      "pointsPerLesson": 15,
+      "tags": ["tajweed", "arabic", "phonetics"]
+    },
+    {
+      "id": "coding-ai-builders",
+      "category": "tech",
+      "systems": ["global-tracks", "ib"],
+      "stages": ["primary", "middle", "high"],
+      "access": "pro",
+      "title": { "ar": "البرمجة والذكاء الاصطناعي التطبيقي", "en": "Applied Coding & AI Builders" },
+      "summary": {
+        "ar": "تفكير خوارزمي، بناء واجهات الويب، وأساسيات التعامل الآمن مع أدوات الذكاء الاصطناعي.",
+        "en": "Algorithmic thinking, web fundamentals, and safe, practical AI workflows."
+      },
+      "lessonsCount": 20,
+      "pointsPerLesson": 25,
+      "tags": ["coding", "ai", "projects"]
+    },
+    {
+      "id": "family-smart-habits",
+      "category": "family",
+      "systems": ["global-tracks"],
+      "stages": ["all-ages"],
+      "access": "free",
+      "title": { "ar": "دليل الأسرة الذكية والمهارات الحياتية", "en": "Smart Family & Life Skills" },
+      "summary": {
+        "ar": "إدارة الوقت، السلامة الرقمية، المالية الأسرية، وتحديات أسبوعية تجمع الوالدين بالأبناء.",
+        "en": "Time habits, digital safety, household finance, and weekly parent-child challenges."
+      },
+      "lessonsCount": 12,
+      "pointsPerLesson": 30,
+      "tags": ["parents", "family-challenge", "wellbeing"]
+    }
+  ],
+  "questionBank": [
+    {
+      "id": "q-review-01",
+      "trackId": "quran-hifz-spaced",
+      "stage": "all-ages",
+      "difficulty": "foundation",
+      "points": 20,
+      "prompt": {
+        "ar": "ما العنصر الأهم لتثبيت الحفظ والمراجعة على المدى الطويل؟",
+        "en": "What matters most for long-term memorization and retention?"
+      },
+      "options": [
+        { "id": "a", "ar": "ورد ثابت مع مراجعة متباعدة", "en": "Steady daily portion with spaced review", "correct": true },
+        { "id": "b", "ar": "التكثيف العشوائي قبل الاختبار فقط", "en": "Random cramming right before exams", "correct": false }
+      ],
+      "explanation": {
+        "ar": "الاستدعاء المتباعد يقلّل النسيان ويُبقي النقاط مستحقة في مواسم الإتقان.",
+        "en": "Spaced recall curbs forgetting and keeps mastery scores meaningful."
+      }
+    },
+    {
+      "id": "q-math-02",
+      "trackId": "intl-math-core",
+      "stage": "middle",
+      "difficulty": "intermediate",
+      "points": 20,
+      "prompt": {
+        "ar": "إذا حلّ طالب 4 مسائل بدقة 100% أفضل من 15 مسألة بتخمين، فما الذي تعززه خزينة المراجعة؟",
+        "en": "If a learner solves 4 problems accurately vs. 15 guesses, what does the Vault reward?"
+      },
+      "options": [
+        { "id": "a", "ar": "الإتقان وفهم الخطوات وتصحيح الأخطاء", "en": "Mastery, step reasoning, and error recovery", "correct": true },
+        { "id": "b", "ar": "السرعة المجردة دون تحقق", "en": "Raw speed without verification", "correct": false }
+      ],
+      "explanation": {
+        "ar": "تصحيح الأخطاء داخل خزينة المراجعة يرفع مؤشر الإتقان ويمنع تكرار الفجوات.",
+        "en": "Resolving missed items in the Vault closes gaps before competitions."
+      }
+    },
+    {
+      "id": "q-tech-03",
+      "trackId": "coding-ai-builders",
+      "stage": "high",
+      "difficulty": "intermediate",
+      "points": 25,
+      "prompt": {
+        "ar": "ما الممارسة الأصح عند استخدام الذكاء الاصطناعي في مشروع برمجي؟",
+        "en": "What is best practice when using AI in a coding project?"
+      },
+      "options": [
+        { "id": "a", "ar": "مراجعة المخرجات واختبارها وفهم منطقها", "en": "Reviewing outputs, testing them, and understanding logic", "correct": true },
+        { "id": "b", "ar": "نسخ الكود دون فحص أو أمان", "en": "Pasting code without checks or security review", "correct": false }
+      ],
+      "explanation": {
+        "ar": "التحقق والاختبار يحوّلان الأداة إلى مهارة هندسية حقيقية.",
+        "en": "Verification turns AI assistance into genuine engineering skill."
+      }
+    },
+    {
+      "id": "q-family-04",
+      "trackId": "family-smart-habits",
+      "stage": "all-ages",
+      "difficulty": "foundation",
+      "points": 30,
+      "prompt": {
+        "ar": "كيف يحافظ «تحدي الأسرة» على عدالة المسابقة بين الأعمار المختلفة؟",
+        "en": "How does a Family Challenge keep competition fair across ages?"
+      },
+      "options": [
+        { "id": "a", "ar": "بتوزيع أدوار مناسبة لكل عمر وقياس الالتزام الجماعي", "en": "Assigning age-fit roles and scoring collective consistency", "correct": true },
+        { "id": "b", "ar": "بإلغاء مشاركة الصغار من الترتيب", "en": "Excluding younger members from participation", "correct": false }
+      ],
+      "explanation": {
+        "ar": "الأدوار المتكافئة تجعل التعلّم تجربة أسرية لا عبئًا تنافسيًا غير متكافئ.",
+        "en": "Balanced roles make learning a shared habit rather than an uneven race."
+      }
+    }
+  ],
+  "plans": [
+    {
+      "id": "free",
+      "priceMonthlyUsd": 0,
+      "name": { "ar": "مجاني (Starter)", "en": "Free (Starter)" },
+      "highlights": {
+        "ar": ["المسارات المجانية", "اختبارات يومية", "خزينة مراجعة أساسية"],
+        "en": ["Free tracks", "Daily quizzes", "Core review vault"]
+      }
+    },
+    {
+      "id": "family",
+      "priceMonthlyUsd": 9,
+      "recommended": true,
+      "name": { "ar": "الأسرة (Family Arena)", "en": "Family Arena" },
+      "highlights": {
+        "ar": ["حتى 5 أفراد", "تقرير أسبوعي لولي الأمر", "دوري الأسرة والمناهج المشتركة"],
+        "en": ["Up to 5 members", "Weekly parent report", "Family league & shared tracks"]
+      }
+    },
+    {
+      "id": "pro",
+      "priceMonthlyUsd": 19,
+      "name": { "ar": "المتفوق والمعلم", "en": "Pro & Educator" },
+      "highlights": {
+        "ar": ["بنوك أسئلة موسعة", "شهادات برمز تحقق", "إدارة فصول ومجموعات"],
+        "en": ["Expanded banks", "Verifiable certificates", "Class & cohort management"]
+      }
+    }
+  ]
+}
