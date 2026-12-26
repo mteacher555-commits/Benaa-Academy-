@@ -318,3 +318,27 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .resource-link.live-primary {
   font-weight: 600;
 }
+#lessons-panel,
+.card,
+article {
+  scroll-margin-top: 160px;
+}
+
+.live-panel .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.live-panel .actions a {
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+}
+
+#live-url-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
