@@ -101,7 +101,7 @@ window.BENAA_CATALOG = [
           en: "Daily habit of verified adhkar."
         },
         video: "",
-        resources: [{ label: { ar: "حصن المسلم", en: "Hisn al-Muslim" }, url: "https://dorar.net/hadith/adhkar" }]
+        resources: [{ label: { ar: "حصن المسلم", en: "Hisn al-Muslim" }, url: "https://dorar.net/hadith/adhkar" }],
       },
       {
         id: "rg-2",
