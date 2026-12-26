@@ -19,7 +19,15 @@
       optOk: "ورد ثابت ومراجعة منتظمة",
       optBad: "الحفظ العشوائي",
       okMsg: "أحسنت! تمت إضافة +10 نقاط.",
-      badMsg: "جرّب الخيار الآخر."
+      badMsg: "جرّب الخيار الآخر.",
+      openVideoExt: "فتح الفيديو خارجيًا",
+      refsLabel: "المراجع والروابط:",
+      mushaf: "مصحف المدينة النبوية",
+      completeLesson: "إتمام الدرس (+نقاط)",
+      liveHeading: "البث المباشر و Zoom",
+      liveDesc: "Zoom يوميًا 6:00 و9:00 مساءً — يمكن ربط غرفة Jitsi أو Meet أو Zoom.",
+      enterLive: "دخول البث المباشر",
+      saveLink: "حفظ الرابط"
     },
     en: {
       title: "Benaa Academy — Building the Human",
@@ -40,9 +48,28 @@
       optOk: "Steady portion & regular review",
       optBad: "Random cramming",
       okMsg: "Great! +10 points added.",
-      badMsg: "Try the other option."
+      badMsg: "Try the other option.",
+      openVideoExt: "Open video externally",
+      refsLabel: "References & links:",
+      mushaf: "Madinah Mushaf",
+      completeLesson: "Complete lesson (+pts)",
+      liveHeading: "Live & Zoom",
+      liveDesc: "Zoom daily at 6:00 PM & 9:00 PM — link a Jitsi, Meet, or Zoom room.",
+      enterLive: "Join live session",
+      saveLink: "Save link"
     }
   };
+
+  var LESSON_TEXT_EN = {
+    "القرآن الكريم — حفظ ومراجعة منظمة": "Holy Quran — Structured Memorization & Review",
+    "الدرس 1: خطة الحفظ": "Lesson 1: Memorization Plan",
+    "ورد يومي ثابت ومراجعة أسبوعية.": "Steady daily portion and weekly review."
+  };
+
+  var LESSON_TEXT_AR = {};
+  Object.keys(LESSON_TEXT_EN).forEach(function (k) {
+    LESSON_TEXT_AR[LESSON_TEXT_EN[k]] = k;
+  });
 
   var COURSE_MAP = {
     "quran-hifz": { title: "Holy Quran", desc: "Structured memorization & review" },
@@ -116,6 +143,30 @@
     });
   }
 
+  function translateLessonPanel(lang) {
+    var panel = byId("lessons-panel");
+    if (!panel) return;
+    var d = DICT[lang] || DICT.ar;
+    var map = lang === "en" ? LESSON_TEXT_EN : LESSON_TEXT_AR;
+
+    panel.querySelectorAll("h2, h3, p, a, button, strong, li").forEach(function (el) {
+      if (el.children.length > 0) return;
+      var txt = (el.textContent || "").trim();
+      if (map[txt]) {
+        el.textContent = map[txt];
+        return;
+      }
+      if (/فتح الفيديو خارجيًا|open video externally/i.test(txt)) el.textContent = d.openVideoExt;
+      else if (/المراجع والروابط|references & links/i.test(txt)) el.textContent = d.refsLabel;
+      else if (/مصحف المدينة النبوية|madinah mushaf/i.test(txt)) el.textContent = d.mushaf;
+      else if (/إتمام الدرس|complete lesson/i.test(txt)) el.textContent = d.completeLesson;
+      else if (/البث المباشر و zoom|live & zoom/i.test(txt)) el.textContent = d.liveHeading;
+      else if (/zoom يوميًا|zoom daily/i.test(txt)) el.textContent = d.liveDesc;
+      else if (/دخول البث المباشر|join live session/i.test(txt)) el.textContent = d.enterLive;
+      else if (/حفظ الرابط|save link/i.test(txt)) el.textContent = d.saveLink;
+    });
+  }
+
   function translatePage(lang) {
     var d = DICT[lang] || DICT.ar;
     var brandTitle = document.querySelector(".brand-title");
@@ -152,6 +203,7 @@
     }
 
     translateCourses(lang);
+    translateLessonPanel(lang);
   }
 
   function applyLang(lang) {
@@ -229,6 +281,15 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     saveOriginalTexts();
+    var panel = byId("lessons-panel");
+    if (panel && typeof MutationObserver !== "undefined") {
+      var obs = new MutationObserver(function () {
+        if (document.documentElement.lang === "en") {
+          translateLessonPanel("en");
+        }
+      });
+      obs.observe(panel, { childList: true, subtree: true });
+    }
     if (document.documentElement.lang === "en") {
       translatePage("en");
     }
