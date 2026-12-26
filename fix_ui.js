@@ -16,6 +16,10 @@
       openCourse: "فتح المسار",
       freeWord: "مجاني",
       lessonsWord: "دروس",
+         quickBtn: "اختبار سريع (+10 نقاط)",
+   certBtn: "إصدار شهادة إنجاز",
+   progressLabel: "نسبة الإنجاز العام",
+   pointsLabel: "النقاط المكتسبة",
       quizTitle: "الاختبار السريع (+10 نقاط)",
       qLabel: "سؤال سريع:",
       qText: "ما أفضل طريقة لتثبيت الحفظ اليومي؟",
@@ -44,6 +48,10 @@
         "Free core content for everyone in Quran, Ruqyah, Gulf & Arab curricula, English, kids learning, health, and coding — with optional plans for live follow-up and parent reports.",
       tracksHeading: "Learning Tracks",
       copySummary: "Copy Progress Summary",
+         quickBtn: "Quick Quiz (+10 pts)",
+   certBtn: "Issue Certificate",
+   progressLabel: "Overall Progress",
+   pointsLabel: "Points Earned",
       savedLabel: "Saved Progress:",
       openCourse: "Open Track",
       freeWord: "Free",
@@ -212,11 +220,30 @@
         }
       });
 
-      document.querySelectorAll(".card, section, div, p, span").forEach(function (el) {
+            document.querySelectorAll(".card, section, div, p, span").forEach(function (el) {
         if (el.children.length === 0 && /الإنجاز المحفوظ:|saved progress:/i.test(el.textContent || "")) {
           var m = (el.textContent || "").match(/(\d+)\s*$/);
           var nextSaved = d.savedLabel + " " + (m ? m[1] : "0");
           if (el.textContent !== nextSaved) el.textContent = nextSaved;
+        }
+      });
+
+      document.querySelectorAll("button, a").forEach(function (el) {
+        var txt = normText(el.textContent);
+        if (/اختبار سريع|quick quiz/i.test(txt) && el.textContent !== d.quickBtn) {
+          el.textContent = d.quickBtn;
+        } else if (/إصدار شهادة إنجاز|issue certificate/i.test(txt) && el.textContent !== d.certBtn) {
+          el.textContent = d.certBtn;
+        }
+      });
+
+      document.querySelectorAll(".stat-label, .card .label, .card p, .card span, .card h3").forEach(function (el) {
+        if (el.children.length > 0) return;
+        var txt = normText(el.textContent);
+        if (/نسبة الإنجاز العام|overall progress/i.test(txt) && el.textContent !== d.progressLabel) {
+          el.textContent = d.progressLabel;
+        } else if (/النقاط المكتسبة|points earned/i.test(txt) && el.textContent !== d.pointsLabel) {
+          el.textContent = d.pointsLabel;
         }
       });
 
