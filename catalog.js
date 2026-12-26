@@ -166,9 +166,9 @@ window.BENAA_CATALOG = [
           ar: "توزيع الفصول الدراسية والتطبيقات العملية والملفات المرجعية لكل مادة.",
           en: "Organize semesters, labs, and reference sheets per subject."
         },
-        video: "",
-        resources: [
-          { label: { ar: "بنك المعرفة المصري (مرجع مساعد)", en: "EKB (Ref)" }, url: "
+             ]
+    },
+ 
   {
     id: "kids-cartoon",
     category: "kids",
