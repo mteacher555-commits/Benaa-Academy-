@@ -102,7 +102,6 @@ window.BENAA_CATALOG = [
         },
         video: "",
         resources: [{ label: { ar: "حصن المسلم", en: "Hisn al-Muslim" }, url: "https://dorar.net/hadith/adhkar" }],
-      },
       {
         id: "rg-2",
         title: { ar: "الدرس 2: آداب الرقية والالتزام", en: "Lesson 2: Etiquette of Ruqyah" },
