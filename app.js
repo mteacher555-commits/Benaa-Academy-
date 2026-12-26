@@ -1,14 +1,11 @@
 (function () {
-  const STORAGE_KEY = "benaa_academy_state_v1";
+  const STORAGE_KEY = "benaa_academy_state_v2";
 
   const state = {
     lang: "ar",
-    category: "all",
-    country: "all",
-    query: "",
     activeCourseId: null,
     activeLessonId: null,
-    completedLessons: {},
+    completed: {},
     points: 0
   };
 
@@ -16,9 +13,7 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
       if (saved.lang === "ar" || saved.lang === "en") state.lang = saved.lang;
-      if (saved.completedLessons && typeof saved.completedLessons === "object") {
-        state.completedLessons = saved.completedLessons;
-      }
+      if (saved.completed && typeof saved.completed === "object") state.completed = saved.completed;
       if (typeof saved.points === "number") state.points = saved.points;
     } catch (_) {}
   }
@@ -27,22 +22,18 @@
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({
-          lang: state.lang,
-          completedLessons: state.completedLessons,
-          points: state.points
-        })
+        JSON.stringify({ lang: state.lang, completed: state.completed, points: state.points })
       );
     } catch (_) {}
   }
 
-  function t(obj, fallback = "") {
-    if (!obj) return fallback;
-    if (typeof obj === "string") return obj;
-    return obj[state.lang] || obj.ar || obj.en || fallback;
+  function t(val, fallback = "") {
+    if (!val) return fallback;
+    if (typeof val === "string") return val;
+    return val[state.lang] || val.ar || val.en || fallback;
   }
 
-  function escapeHtml(str) {
+  function esc(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
@@ -50,68 +41,57 @@
       .replace(/"/g, "&quot;");
   }
 
-  function normalizeEmbedUrl(url) {
+  function toEmbedUrl(url) {
     if (!url) return "";
-    const clean = url.trim();
-    const ytMatch = clean.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-    if (ytMatch) return `https://www.youtube.com/embed/${ytMatch[1]}`;
-    const vimeoMatch = clean.match(/vimeo\.com\/(\d+)/);
-    if (vimeoMatch) return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
-    return clean;
+    const u = url.trim();
+    const yt = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+    if (yt) return `https://www.youtube.com/embed/${yt[1]}`;
+    const vm = u.match(/vimeo\.com\/(\d+)/);
+    if (vm) return `https://player.vimeo.com/video/${vm[1]}`;
+    return u;
   }
 
-  function getCatalog() {
+  function catalog() {
     return Array.isArray(window.BENAA_CATALOG) ? window.BENAA_CATALOG : [];
   }
 
-  function findElements() {
-    return {
-      list: document.querySelector("#courses-list, #catalog-list, [data-courses]"),
-      viewer: document.querySelector("#lesson-viewer, #course-viewer, [data-viewer]"),
-      search: document.querySelector("#search-input, [data-search]"),
-      categorySelect: document.querySelector("#category-filter, [data-category]"),
-      countrySelect: document.querySelector("#country-filter, [data-country]"),
-      langBtn: document.querySelector("#lang-toggle, [data-lang-toggle]"),
-      pointsEl: document.querySelector("#points-count, [data-points]")
-    };
+  function updateStats() {
+    const courses = catalog();
+    const totalLessons = courses.reduce((sum, c) => sum + (Array.isArray(c.lessons) ? c.lessons.length : 0), 0);
+    const doneCount = Object.keys(state.completed).filter((k) => state.completed[k]).length;
+    const pct = totalLessons ? Math.min(100, Math.round((doneCount / totalLessons) * 100)) : 0;
+
+    const pctEl = document.getElementById("progress-pct");
+    const barEl = document.getElementById("progress-bar");
+    const ptsEl = document.getElementById("points-val");
+
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    if (barEl) barEl.style.width = `${pct}%`;
+    if (ptsEl) ptsEl.textContent = String(state.points);
   }
 
-  function getFilteredCourses() {
-    const q = state.query.trim().toLowerCase();
-    return getCatalog().filter((course) => {
-      const catOk = state.category === "all" || course.category === state.category;
-      const countryOk = state.country === "all" || course.country === state.country || course.country === "global";
-      const title = t(course.title).toLowerCase();
-      const desc = t(course.desc).toLowerCase();
-      const searchOk = !q || title.includes(q) || desc.includes(q) || String(course.id).includes(q);
-      return catOk && countryOk && searchOk;
-    });
-  }
+  function renderCoursesGrid() {
+    const grid = document.getElementById("courses-grid");
+    if (!grid) return;
 
-  function renderCourses() {
-    const { list, pointsEl } = findElements();
-    if (pointsEl) pointsEl.textContent = String(state.points);
-    if (!list) return;
-
-    const courses = getFilteredCourses();
+    const courses = catalog();
     if (!courses.length) {
-      list.innerHTML = `<p class="empty-state">${state.lang === "ar" ? "لا توجد مسارات مطابقة." : "No matching courses."}</p>`;
+      grid.innerHTML = `<p class="card">${state.lang === "ar" ? "تعذر تحميل المسارات." : "Failed to load courses."}</p>`;
       return;
     }
 
-    list.innerHTML = courses
-      .map((course) => {
-        const isActive = course.id === state.activeCourseId;
-        const lessonsCount = Array.isArray(course.lessons) ? course.lessons.length : 0;
+    grid.innerHTML = courses
+      .map((c) => {
+        const count = Array.isArray(c.lessons) ? c.lessons.length : 0;
         return `
-          <article class="course-card ${isActive ? "is-active" : ""}" data-course-id="${escapeHtml(course.id)}">
+          <article class="card course-card" data-course-id="${esc(c.id)}">
             <div class="course-meta">
-              <span>${escapeHtml(t(course.meta, course.access || "free"))}</span>
-              <span>${lessonsCount} ${state.lang === "ar" ? "دروس" : "lessons"}</span>
+              <span>${esc(t(c.meta, c.access || "free"))}</span>
+              <span>${count} ${state.lang === "ar" ? "دروس" : "lessons"}</span>
             </div>
-            <h3>${escapeHtml(t(course.title))}</h3>
-            <p>${escapeHtml(t(course.desc))}</p>
-            <button type="button" class="open-course-btn" data-open-course="${escapeHtml(course.id)}">
+            <h3>${esc(t(c.title))}</h3>
+            <p>${esc(t(c.desc))}</p>
+            <button type="button" class="btn" data-open-course="${esc(c.id)}">
               ${state.lang === "ar" ? "فتح المسار" : "Open Course"}
             </button>
           </article>
@@ -120,16 +100,16 @@
       .join("");
   }
 
-  function renderResources(resources) {
+  function renderResourcesHtml(resources) {
     if (!Array.isArray(resources) || !resources.length) {
-      return `<p class="muted">${state.lang === "ar" ? "لا توجد روابط إضافية لهذا الدرس." : "No extra resources."}</p>`;
+      return `<p class="muted">${state.lang === "ar" ? "لا توجد روابط إضافية في هذا الدرس." : "No extra links."}</p>`;
     }
     return `
       <ul class="resources-list">
         ${resources
-          .map((res) => {
-            const label = escapeHtml(t(res.label, res.url || "رابط"));
-            const url = escapeHtml(res.url || "#");
+          .map((r) => {
+            const label = esc(t(r.label, r.url || "رابط"));
+            const url = esc(r.url || "#");
             return `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a></li>`;
           })
           .join("")}
@@ -137,154 +117,168 @@
     `;
   }
 
-  function renderLiveSection(course) {
-    const live = course.live;
-    if (!live && course.id !== "live-coaching-pro") return "";
-
-    const meetingUrl = (live && live.meetingUrl) || "https://meet.jit.si/benaa-live-circle";
-    const schedule = t(live && live.schedule, state.lang === "ar" ? "يوميًا" : "Daily");
-    const note = t(live && live.hostNote, "");
-    const customKey = `benaa_live_url_${course.id}`;
-    const savedCustomUrl = localStorage.getItem(customKey) || meetingUrl;
+  function renderLiveHtml(course) {
+    const live = course.live || {};
+    const key = `benaa_live_${course.id}`;
+    const savedUrl = localStorage.getItem(key) || live.meetingUrl || "https://meet.jit.si/benaa-live-circle";
+    const schedule = t(live.schedule, state.lang === "ar" ? "يوميًا 6:00 و9:00 مساءً" : "Daily 6 PM & 9 PM");
+    const note = t(live.hostNote, state.lang === "ar" ? "يمكن ربط غرفة Zoom أو Meet أو Jitsi." : "Connect Zoom, Meet, or Jitsi.");
 
     return `
-      <section class="live-box">
-        <h4>${state.lang === "ar" ? "البث المباشر وZoom / الاجتماعات" : "Live Session & Zoom"}</h4>
-        <p><strong>${state.lang === "ar" ? "المواعيد:" : "Schedule:"}</strong> ${escapeHtml(schedule)}</p>
-        ${note ? `<p>${escapeHtml(note)}</p>` : ""}
-        <div class="live-actions">
-          <a class="btn-primary" href="${escapeHtml(savedCustomUrl)}" target="_blank" rel="noopener noreferrer">
-            ${state.lang === "ar" ? "دخول الغرفة المباشرة" : "Join Live Room"}
+      <section class="card live-panel" style="margin-top:16px">
+        <h3>${state.lang === "ar" ? "البث المباشر وZoom" : "Live Class & Zoom"}</h3>
+        <p>${esc(schedule)} — ${esc(note)}</p>
+        <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+          <a class="btn" href="${esc(savedUrl)}" target="_blank" rel="noopener noreferrer">
+            ${state.lang === "ar" ? "دخول البث المباشر" : "Join Live"}
           </a>
-          <a class="btn-secondary" href="https://zoom.us/join" target="_blank" rel="noopener noreferrer">Zoom</a>
-          <a class="btn-secondary" href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer">Google Meet</a>
+          <a class="btn" href="https://zoom.us/join" target="_blank" rel="noopener noreferrer">Zoom</a>
+          <a class="btn" href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer">Google Meet</a>
         </div>
-        <div class="live-custom">
-          <input type="url" id="custom-live-url" value="${escapeHtml(savedCustomUrl)}" placeholder="https://zoom.us/j/..." />
-          <button type="button" id="save-live-url">${state.lang === "ar" ? "حفظ الرابط" : "Save Link"}</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="live-url-input" type="url" value="${esc(savedUrl)}" placeholder="https://zoom.us/j/..." style="flex:1;min-width:200px" />
+          <button type="button" id="save-live-btn" class="btn">
+            ${state.lang === "ar" ? "حفظ الرابط" : "Save Link"}
+          </button>
         </div>
       </section>
     `;
   }
 
-  function renderLessonViewer() {
-    const { viewer } = findElements();
-    if (!viewer) return;
+  function renderLessonsPanel() {
+    const panel = document.getElementById("lessons-panel");
+    const titleEl = document.getElementById("lessons-title");
+    const listEl = document.getElementById("lessons-list");
+    if (!panel || !listEl) return;
 
-    const course = getCatalog().find((c) => c.id === state.activeCourseId) || getCatalog()[0];
-    if (!course) {
-      viewer.innerHTML = `<p>${state.lang === "ar" ? "تعذر تحميل المسارات." : "Failed to load courses."}</p>`;
-      return;
-    }
+    const course = catalog().find((c) => c.id === state.activeCourseId) || catalog()[0];
+    if (!course) return;
 
     state.activeCourseId = course.id;
     const lessons = Array.isArray(course.lessons) ? course.lessons : [];
     const lesson = lessons.find((l) => l.id === state.activeLessonId) || lessons[0];
     state.activeLessonId = lesson ? lesson.id : null;
 
-    const lessonButtons = lessons
+    if (titleEl) titleEl.textContent = `${t(course.title)} — ${t(course.desc)}`;
+
+    const tabs = lessons
       .map((l) => {
         const key = `${course.id}:${l.id}`;
-        const done = !!state.completedLessons[key];
+        const done = !!state.completed[key];
         const active = lesson && l.id === lesson.id;
         return `
-          <button type="button" class="lesson-tab ${active ? "is-active" : ""} ${done ? "is-done" : ""}" data-open-lesson="${escapeHtml(l.id)}">
-            ${escapeHtml(t(l.title))} ${done ? "✓" : ""}
+          <button type="button" class="btn ${active ? "is-active" : ""}" data-open-lesson="${esc(l.id)}">
+            ${esc(t(l.title))} ${done ? "✓" : ""}
           </button>
         `;
       })
       .join("");
 
-    const summaryText = t(lesson && lesson.summary, "");
-    const storyText = t(lesson && lesson.story, "");
-    const bodyText = storyText || summaryText || (state.lang === "ar" ? "المحتوى قيد التحديث." : "Content updating.");
-    const rawVideo = (lesson && lesson.video) || "";
-    const embedUrl = normalizeEmbedUrl(rawVideo);
+    const story = t(lesson && lesson.story, "");
+    const summary = t(lesson && lesson.summary, "");
+    const videoRaw = (lesson && lesson.video) || "";
+    const embed = toEmbedUrl(videoRaw);
     const resources = (lesson && lesson.resources) || course.resources || [];
-    const lessonKey = lesson ? `${course.id}:${lesson.id}` : "";
-    const isDone = !!(lessonKey && state.completedLessons[lessonKey]);
+    const doneKey = lesson ? `${course.id}:${lesson.id}` : "";
+    const isDone = !!(doneKey && state.completed[doneKey]);
 
-    viewer.innerHTML = `
-      <div class="viewer-header">
-        <h2>${escapeHtml(t(course.title))}</h2>
-        <p>${escapeHtml(t(course.desc))}</p>
-      </div>
-      <div class="lessons-bar">${lessonButtons}</div>
+    listEl.innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${tabs}</div>
       ${
         lesson
           ? `
-        <article class="lesson-content">
-          <h3>${escapeHtml(t(lesson.title))}</h3>
-          ${storyText ? `<div class="story-box"><strong>${state.lang === "ar" ? "القصة:" : "Story:"}</strong><p>${escapeHtml(storyText)}</p></div>` : ""}
-          ${summaryText && summaryText !== storyText ? `<p class="summary-text">${escapeHtml(summaryText)}</p>` : ""}
-          ${!storyText && !summaryText ? `<p>${escapeHtml(bodyText)}</p>` : ""}
+        <article class="card">
+          <h3>${esc(t(lesson.title))}</h3>
+          ${story ? `<p><strong>${state.lang === "ar" ? "القصة:" : "Story:"}</strong> ${esc(story)}</p>` : ""}
+          ${summary ? `<p>${esc(summary)}</p>` : ""}
           ${
-            rawVideo
+            videoRaw
               ? `
-            <div class="video-box">
-              <iframe src="${escapeHtml(embedUrl)}" title="${escapeHtml(t(lesson.title))}" allowfullscreen loading="lazy"></iframe>
-              <a href="${escapeHtml(rawVideo)}" target="_blank" rel="noopener noreferrer">
-                ${state.lang === "ar" ? "فتح الفيديو في نافذة جديدة" : "Open Video"}
+            <div style="margin:12px 0">
+              <iframe src="${esc(embed)}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px" allowfullscreen loading="lazy"></iframe>
+              <a href="${esc(videoRaw)}" target="_blank" rel="noopener noreferrer">
+                ${state.lang === "ar" ? "فتح الفيديو خارجيًا" : "Open Video"}
               </a>
             </div>
           `
-              : ""
+              : `<p class="muted">${state.lang === "ar" ? "أضيفي رابط فيديو داخل حقل video في catalog.js لعرض المشغل." : "Add video URL in catalog.js."}</p>`
           }
-          <div class="resources-box">
-            <h4>${state.lang === "ar" ? "المراجع والروابط" : "Resources & Links"}</h4>
-            ${renderResources(resources)}
+          <div style="margin-top:10px">
+            <strong>${state.lang === "ar" ? "المراجع والروابط:" : "Resources:"}</strong>
+            ${renderResourcesHtml(resources)}
           </div>
-          <button type="button" id="toggle-complete-btn" class="complete-btn">
-            ${
-              isDone
-                ? state.lang === "ar"
-                  ? "مكتمل ✓"
-                  : "Completed ✓"
-                : state.lang === "ar"
-                  ? "تحديد الدرس كمكتمل"
-                  : "Mark Complete"
-            }
+          <button type="button" id="btn-toggle-done" class="btn" style="margin-top:12px">
+            ${isDone ? (state.lang === "ar" ? "مكتمل ✓" : "Completed ✓") : state.lang === "ar" ? "إتمام الدرس (+نقاط)" : "Complete (+pts)"}
           </button>
         </article>
       `
-          : `<p>${state.lang === "ar" ? "لا توجد دروس متاحة في هذا المسار." : "No lessons available."}</p>`
+          : ""
       }
-      ${renderLiveSection(course)}
+      ${renderLiveHtml(course)}
     `;
 
-    const saveLiveBtn = document.querySelector("#save-live-url");
-    if (saveLiveBtn) {
-      saveLiveBtn.addEventListener("click", () => {
-        const input = document.querySelector("#custom-live-url");
-        if (!input) return;
-        const val = input.value.trim();
-        if (val) {
-          localStorage.setItem(`benaa_live_url_${course.id}`, val);
-          renderLessonViewer();
+    const saveBtn = document.getElementById("save-live-btn");
+    if (saveBtn) {
+      saveBtn.addEventListener("click", () => {
+        const inp = document.getElementById("live-url-input");
+        if (inp && inp.value.trim()) {
+          localStorage.setItem(`benaa_live_${course.id}`, inp.value.trim());
+          renderLessonsPanel();
         }
       });
     }
 
-    const completeBtn = document.querySelector("#toggle-complete-btn");
-    if (completeBtn && lesson) {
-      completeBtn.addEventListener("click", () => {
+    const doneBtn = document.getElementById("btn-toggle-done");
+    if (doneBtn && lesson) {
+      doneBtn.addEventListener("click", () => {
         const key = `${course.id}:${lesson.id}`;
-        const reward = Number(course.points) || 10;
-        if (state.completedLessons[key]) {
-          delete state.completedLessons[key];
-          state.points = Math.max(0, state.points - reward);
+        const pts = Number(course.points) || 10;
+        if (state.completed[key]) {
+          delete state.completed[key];
+          state.points = Math.max(0, state.points - pts);
         } else {
-          state.completedLessons[key] = true;
-          state.points += reward;
+          state.completed[key] = true;
+          state.points += pts;
         }
         saveState();
-        renderCourses();
-        renderLessonViewer();
+        updateStats();
+        renderLessonsPanel();
       });
     }
   }
 
-  function bindEvents() {
+  function openQuickQuiz() {
+    const listEl = document.getElementById("lessons-list");
+    const titleEl = document.getElementById("lessons-title");
+    if (!listEl) return;
+    if (titleEl) titleEl.textContent = state.lang === "ar" ? "الاختبار السريع" : "Quick Quiz";
+
+    listEl.innerHTML = `
+      <div class="card" id="quiz-box">
+        <p><strong>1.</strong> ${state.lang === "ar" ? "ما أول خطوة لتثبيت الحفظ اليومي؟" : "First step for daily memorization?"}</p>
+        <button type="button" class="btn quiz-ans" data-ok="1">${state.lang === "ar" ? "ورد ثابت ومراجعة منتظمة" : "Steady portion & review"}</button>
+        <button type="button" class="btn quiz-ans" data-ok="0">${state.lang === "ar" ? "الحفظ العشوائي دون مراجعة" : "Random cramming"}</button>
+        <p id="quiz-result" style="margin-top:10px"></p>
+      </div>
+    `;
+
+    listEl.querySelectorAll(".quiz-ans").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ok = btn.getAttribute("data-ok") === "1";
+        const res = document.getElementById("quiz-result");
+        if (ok) {
+          state.points += 5;
+          saveState();
+          updateStats();
+          if (res) res.textContent = state.lang === "ar" ? "إجابة صحيحة! +5 نقاط" : "Correct! +5 pts";
+        } else if (res) {
+          res.textContent = state.lang === "ar" ? "حاولي مرة أخرى." : "Try again.";
+        }
+      });
+    });
+  }
+
+  function bindUi() {
     document.addEventListener("click", (e) => {
       const courseBtn = e.target.closest("[data-open-course], .course-card");
       if (courseBtn) {
@@ -292,8 +286,8 @@
         if (id) {
           state.activeCourseId = id;
           state.activeLessonId = null;
-          renderCourses();
-          renderLessonViewer();
+          renderLessonsPanel();
+          document.getElementById("lessons-panel")?.scrollIntoView({ behavior: "smooth" });
         }
         return;
       }
@@ -301,47 +295,35 @@
       const lessonBtn = e.target.closest("[data-open-lesson]");
       if (lessonBtn) {
         state.activeLessonId = lessonBtn.getAttribute("data-open-lesson");
-        renderLessonViewer();
+        renderLessonsPanel();
       }
     });
 
-    const { search, categorySelect, countrySelect, langBtn } = findElements();
-    if (search) {
-      search.addEventListener("input", (e) => {
-        state.query = e.target.value || "";
-        renderCourses();
-      });
-    }
-    if (categorySelect) {
-      categorySelect.addEventListener("change", (e) => {
-        state.category = e.target.value || "all";
-        renderCourses();
-      });
-    }
-    if (countrySelect) {
-      countrySelect.addEventListener("change", (e) => {
-        state.country = e.target.value || "all";
-        renderCourses();
-      });
-    }
-    if (langBtn) {
-      langBtn.addEventListener("click", () => {
-        state.lang = state.lang === "ar" ? "en" : "ar";
-        document.documentElement.lang = state.lang;
-        document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr";
-        saveState();
-        renderCourses();
-        renderLessonViewer();
-      });
-    }
+    document.getElementById("btn-quick")?.addEventListener("click", openQuickQuiz);
+    document.getElementById("btn-cert")?.addEventListener("click", () => {
+      alert(
+        state.lang === "ar"
+          ? `شهادة أكاديمية بناء — إجمالي نقاطك: ${state.points}`
+          : `Benaa Academy Certificate — Points: ${state.points}`
+      );
+    });
+    document.getElementById("btn-l")?.addEventListener("click", () => {
+      state.lang = state.lang === "ar" ? "en" : "ar";
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr";
+      saveState();
+      renderCoursesGrid();
+      renderLessonsPanel();
+    });
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     loadState();
     document.documentElement.lang = state.lang;
     document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr";
-    bindEvents();
-    renderCourses();
-    renderLessonViewer();
+    bindUi();
+    updateStats();
+    renderCoursesGrid();
+    renderLessonsPanel();
   });
 })();
