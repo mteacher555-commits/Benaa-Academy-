@@ -1,4 +1,6 @@
 (function () {
+  var isApplying = false;
+
   var DICT = {
     ar: {
       title: "أكاديمية بناء — بناء الإنسان",
@@ -60,17 +62,6 @@
     }
   };
 
-  var LESSON_TEXT_EN = {
-    "القرآن الكريم — حفظ ومراجعة منظمة": "Holy Quran — Structured Memorization & Review",
-    "الدرس 1: خطة الحفظ": "Lesson 1: Memorization Plan",
-    "ورد يومي ثابت ومراجعة أسبوعية.": "Steady daily portion and weekly review."
-  };
-
-  var LESSON_TEXT_AR = {};
-  Object.keys(LESSON_TEXT_EN).forEach(function (k) {
-    LESSON_TEXT_AR[LESSON_TEXT_EN[k]] = k;
-  });
-
   var COURSE_MAP = {
     "quran-hifz": { title: "Holy Quran", desc: "Structured memorization & review" },
     "quran-tajweed": { title: "Tajweed & Recitation", desc: "Articulation points & rules" },
@@ -118,26 +109,27 @@
       var key = card.dataset.courseKey;
 
       if (lang === "en" && key && COURSE_MAP[key]) {
-        if (h) h.textContent = COURSE_MAP[key].title;
-        if (p) p.textContent = COURSE_MAP[key].desc;
+        if (h && h.textContent !== COURSE_MAP[key].title) h.textContent = COURSE_MAP[key].title;
+        if (p && p.textContent !== COURSE_MAP[key].desc) p.textContent = COURSE_MAP[key].desc;
         if (meta) {
           var spans = meta.querySelectorAll("span");
-          if (spans[0]) spans[0].textContent = d.freeWord;
+          if (spans[0] && spans[0].textContent !== d.freeWord) spans[0].textContent = d.freeWord;
           if (spans[1]) {
             var num = (spans[1].textContent || "").match(/\d+/);
-            spans[1].textContent = (num ? num[0] + " " : "") + d.lessonsWord;
+            var nextSpan = (num ? num[0] + " " : "") + d.lessonsWord;
+            if (spans[1].textContent !== nextSpan) spans[1].textContent = nextSpan;
           }
         }
       } else if (card.dataset.origAr) {
         try {
           var orig = JSON.parse(card.dataset.origAr);
-          if (h && orig.h) h.textContent = orig.h;
-          if (p && orig.p) p.textContent = orig.p;
-          if (meta && orig.meta) meta.innerHTML = orig.meta;
+          if (h && orig.h && h.textContent !== orig.h) h.textContent = orig.h;
+          if (p && orig.p && p.textContent !== orig.p) p.textContent = orig.p;
+          if (meta && orig.meta && meta.innerHTML !== orig.meta) meta.innerHTML = orig.meta;
         } catch (_) {}
       }
 
-      if (btn && /فتح المسار|open track/i.test(btn.textContent || "")) {
+      if (btn && /فتح المسار|open track/i.test(btn.textContent || "") && btn.textContent !== d.openCourse) {
         btn.textContent = d.openCourse;
       }
     });
@@ -147,63 +139,69 @@
     var panel = byId("lessons-panel");
     if (!panel) return;
     var d = DICT[lang] || DICT.ar;
-    var map = lang === "en" ? LESSON_TEXT_EN : LESSON_TEXT_AR;
 
     panel.querySelectorAll("h2, h3, p, a, button, strong, li").forEach(function (el) {
       if (el.children.length > 0) return;
       var txt = (el.textContent || "").trim();
-      if (map[txt]) {
-        el.textContent = map[txt];
-        return;
-      }
-      if (/فتح الفيديو خارجيًا|open video externally/i.test(txt)) el.textContent = d.openVideoExt;
-      else if (/المراجع والروابط|references & links/i.test(txt)) el.textContent = d.refsLabel;
-      else if (/مصحف المدينة النبوية|madinah mushaf/i.test(txt)) el.textContent = d.mushaf;
-      else if (/إتمام الدرس|complete lesson/i.test(txt)) el.textContent = d.completeLesson;
-      else if (/البث المباشر و zoom|live & zoom/i.test(txt)) el.textContent = d.liveHeading;
-      else if (/zoom يوميًا|zoom daily/i.test(txt)) el.textContent = d.liveDesc;
-      else if (/دخول البث المباشر|join live session/i.test(txt)) el.textContent = d.enterLive;
-      else if (/حفظ الرابط|save link/i.test(txt)) el.textContent = d.saveLink;
+      var next = null;
+
+      if (/فتح الفيديو خارجيًا|open video externally/i.test(txt)) next = d.openVideoExt;
+      else if (/المراجع والروابط|references & links/i.test(txt)) next = d.refsLabel;
+      else if (/مصحف المدينة النبوية|madinah mushaf/i.test(txt)) next = d.mushaf;
+      else if (/إتمام الدرس|complete lesson/i.test(txt)) next = d.completeLesson;
+      else if (/البث المباشر و zoom|live & zoom/i.test(txt)) next = d.liveHeading;
+      else if (/zoom يوميًا|zoom daily/i.test(txt)) next = d.liveDesc;
+      else if (/دخول البث المباشر|join live session/i.test(txt)) next = d.enterLive;
+      else if (/حفظ الرابط|save link/i.test(txt)) next = d.saveLink;
+
+      if (next && el.textContent !== next) el.textContent = next;
     });
   }
 
   function translatePage(lang) {
-    var d = DICT[lang] || DICT.ar;
-    var brandTitle = document.querySelector(".brand-title");
-    var brandSub = document.querySelector(".brand-sub");
-    var btnLang = byId("btn-lang") || byId("btn-l");
-    var btnRole = byId("btn-role");
-    var heroH2 = document.querySelector(".hero h2");
-    var heroP = document.querySelector(".hero p");
-    var lessonsTitle = byId("lessons-title");
+    if (isApplying) return;
+    isApplying = true;
+    try {
+      var d = DICT[lang] || DICT.ar;
+      var brandTitle = document.querySelector(".brand-title");
+      var brandSub = document.querySelector(".brand-sub");
+      var btnLang = byId("btn-lang") || byId("btn-l");
+      var btnRole = byId("btn-role");
+      var heroH2 = document.querySelector(".hero h2");
+      var heroP = document.querySelector(".hero p");
+      var lessonsTitle = byId("lessons-title");
 
-    if (brandTitle) brandTitle.textContent = d.title;
-    if (brandSub) brandSub.textContent = d.sub;
-    if (btnLang) btnLang.textContent = d.langBtn;
-    if (btnRole) btnRole.textContent = d.roleBtn;
-    if (heroH2) heroH2.textContent = d.heroHeading;
-    if (heroP) heroP.textContent = d.heroDesc;
+      if (brandTitle && brandTitle.textContent !== d.title) brandTitle.textContent = d.title;
+      if (brandSub && brandSub.textContent !== d.sub) brandSub.textContent = d.sub;
+      if (btnLang && btnLang.textContent !== d.langBtn) btnLang.textContent = d.langBtn;
+      if (btnRole && btnRole.textContent !== d.roleBtn) btnRole.textContent = d.roleBtn;
+      if (heroH2 && heroH2.textContent !== d.heroHeading) heroH2.textContent = d.heroHeading;
+      if (heroP && heroP.textContent !== d.heroDesc) heroP.textContent = d.heroDesc;
 
-    document.querySelectorAll("button, a").forEach(function (el) {
-      var txt = (el.textContent || "").trim();
-      if (/نسخ ملخص التقدم|copy progress summary/i.test(txt)) {
-        el.textContent = d.copySummary;
+      document.querySelectorAll("button, a").forEach(function (el) {
+        var txt = (el.textContent || "").trim();
+        if (/نسخ ملخص التقدم|copy progress summary/i.test(txt) && el.textContent !== d.copySummary) {
+          el.textContent = d.copySummary;
+        }
+      });
+
+      document.querySelectorAll(".card, section, div, p, span").forEach(function (el) {
+        if (el.children.length === 0 && /الإنجاز المحفوظ:|saved progress:/i.test(el.textContent || "")) {
+          var m = (el.textContent || "").match(/(\d+)\s*$/);
+          var nextSaved = d.savedLabel + " " + (m ? m[1] : "0");
+          if (el.textContent !== nextSaved) el.textContent = nextSaved;
+        }
+      });
+
+      if (lessonsTitle && /اختبار|quiz/i.test(lessonsTitle.textContent || "") && lessonsTitle.textContent !== d.quizTitle) {
+        lessonsTitle.textContent = d.quizTitle;
       }
-    });
 
-    document.querySelectorAll("*").forEach(function (el) {
-      if (el.children.length === 0 && /الإنجاز المحفوظ:|saved progress:/i.test(el.textContent || "")) {
-        var m = (el.textContent || "").match(/(\d+)\s*$/);
-        el.textContent = d.savedLabel + " " + (m ? m[1] : "0");
-      }
-    });
-
-    if (lessonsTitle && /اختبار|quiz/i.test(lessonsTitle.textContent || "")) {
-      lessonsTitle.textContent = d.quizTitle;
+      translateCourses(lang);
+      translateLessonPanel(lang);
+    } finally {
+      isApplying = false;
     }
-
-    translateCourses(lang);
-    translateLessonPanel(lang);
   }
 
   function applyLang(lang) {
@@ -281,15 +279,6 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     saveOriginalTexts();
-    var panel = byId("lessons-panel");
-    if (panel && typeof MutationObserver !== "undefined") {
-      var obs = new MutationObserver(function () {
-        if (document.documentElement.lang === "en") {
-          translateLessonPanel("en");
-        }
-      });
-      obs.observe(panel, { childList: true, subtree: true });
-    }
     if (document.documentElement.lang === "en") {
       translatePage("en");
     }
