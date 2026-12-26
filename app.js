@@ -251,6 +251,13 @@
     const listEl = document.getElementById("lessons-list");
     const titleEl = document.getElementById("lessons-title");
     if (!listEl) return;
+      const panelEl = document.getElementById("lessons-panel");
+  if (panelEl) {
+    panelEl.style.display = "block";
+    panelEl.hidden = false;
+    panelEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
     if (titleEl) titleEl.textContent = state.lang === "ar" ? "الاختبار السريع" : "Quick Quiz";
 
     listEl.innerHTML = `
