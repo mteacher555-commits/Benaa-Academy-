@@ -77,6 +77,43 @@
   };
 
   var COURSE_MAP = {
+      var ROLES = {
+    ar: ["طالب", "معلم", "ولي أمر"],
+    en: ["Student", "Teacher", "Parent"]
+  };
+
+  function getRoleIndex() {
+    try {
+      var raw = localStorage.getItem("benaa_academy_state_v1");
+      var st = raw ? JSON.parse(raw) : {};
+      var idx = Number(st.roleIndex);
+      return idx === 1 || idx === 2 ? idx : 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function setRoleIndex(idx) {
+    var safeIdx = ((Number(idx) % 3) + 3) % 3;
+    try {
+      var raw = localStorage.getItem("benaa_academy_state_v1");
+      var st = raw ? JSON.parse(raw) : {};
+      st.roleIndex = safeIdx;
+      localStorage.setItem("benaa_academy_state_v1", JSON.stringify(st));
+    } catch (_) {}
+    return safeIdx;
+  }
+
+  function applyRole(lang, idx) {
+    var btnRole = byId("btn-role");
+    if (!btnRole) return;
+    var activeLang = lang === "en" ? "en" : "ar";
+    var list = ROLES[activeLang];
+    var roleName = list[idx] || list[0];
+    btnRole.textContent = (activeLang === "en" ? "Role: " : "الدور: ") + roleName;
+    btnRole.setAttribute("data-role-index", String(idx));
+  }
+
     "quran-hifz": { title: "Holy Quran", desc: "Structured memorization & review" },
     "quran-tajweed": { title: "Tajweed & Recitation", desc: "Articulation points & rules" },
     "ruqyah-guide": { title: "Ruqyah & Remembrances", desc: "Verified daily remembrances" },
@@ -205,10 +242,9 @@
       if (brandTitle && brandTitle.textContent !== d.title) brandTitle.textContent = d.title;
       if (brandSub && brandSub.textContent !== d.sub) brandSub.textContent = d.sub;
       if (btnLang && btnLang.textContent !== d.langBtn) btnLang.textContent = d.langBtn;
-      if (btnRole && btnRole.textContent !== d.roleBtn) btnRole.textContent = d.roleBtn;
+            if (btnRole) applyRole(lang, getRoleIndex());
       if (heroH2 && heroH2.textContent !== d.heroHeading) heroH2.textContent = d.heroHeading;
       if (heroP && heroP.textContent !== d.heroDesc) heroP.textContent = d.heroDesc;
-
       if (sectionTitle && /المسارات التعليمية|learning tracks/i.test(normText(sectionTitle.textContent))) {
         if (sectionTitle.textContent !== d.tracksHeading) sectionTitle.textContent = d.tracksHeading;
       }
@@ -332,7 +368,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    saveOriginalTexts();
+    saveOriginalTexts();    applyRole(document.documentElement.lang === "en" ? "en" : "ar", getRoleIndex());
     if (document.documentElement.lang === "en") {
       translatePage("en");
     }
@@ -361,6 +397,13 @@
     if (id === "btn-quick" || target.hasAttribute("data-quick-quiz") || /اختبار سريع|quick quiz/i.test(text)) {
       e.preventDefault();
       openQuickQuizSafe();
+      return;
+    }
+    if (id === "btn-role" || target.closest("#btn-role")) {
+      e.preventDefault();
+      var currentLang = document.documentElement.lang === "en" ? "en" : "ar";
+      var nextIdx = setRoleIndex(getRoleIndex() + 1);
+      applyRole(currentLang, nextIdx);
       return;
     }
 
