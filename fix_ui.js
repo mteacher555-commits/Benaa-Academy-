@@ -5,7 +5,14 @@
       sub: "منصة تعليمية شاملة • PWA • مجاني + اشتراكات اختيارية",
       langBtn: "English",
       roleBtn: "الدور: طالب",
+      heroHeading: "تعلّم بعمق، واحفظ بإتقان، وتابع تقدّمك من أي جهاز",
+      heroDesc:
+        "محتوى أساسي مجاني للجميع في القرآن الكريم، الرقية الشرعية، المناهج الخليجية والعربية، اللغة الإنجليزية، تعليم الأطفال، الصحة والبرمجة — مع اشتراكات اختيارية للمتابعة المباشرة وتقارير أولياء الأمور.",
+      copySummary: "نسخ ملخص التقدم",
+      savedLabel: "الإنجاز المحفوظ:",
       openCourse: "فتح المسار",
+      freeWord: "مجاني",
+      lessonsWord: "دروس",
       quizTitle: "الاختبار السريع (+10 نقاط)",
       qLabel: "سؤال سريع:",
       qText: "ما أفضل طريقة لتثبيت الحفظ اليومي؟",
@@ -19,7 +26,14 @@
       sub: "Comprehensive learning platform • PWA • Free + optional plans",
       langBtn: "العربية",
       roleBtn: "Role: Student",
+      heroHeading: "Learn deeply, memorize with mastery, and track progress from any device",
+      heroDesc:
+        "Free core content for everyone in Quran, Ruqyah, Gulf & Arab curricula, English, kids learning, health, and coding — with optional plans for live follow-up and parent reports.",
+      copySummary: "Copy Progress Summary",
+      savedLabel: "Saved Progress:",
       openCourse: "Open Track",
+      freeWord: "Free",
+      lessonsWord: "lessons",
       quizTitle: "Quick Quiz (+10 pts)",
       qLabel: "Quick Question:",
       qText: "What is the best way for daily memorization?",
@@ -30,8 +44,76 @@
     }
   };
 
+  var COURSE_MAP = {
+    "quran-hifz": { title: "Holy Quran", desc: "Structured memorization & review" },
+    "quran-tajweed": { title: "Tajweed & Recitation", desc: "Articulation points & rules" },
+    "ruqyah-guide": { title: "Ruqyah & Remembrances", desc: "Verified daily remembrances" },
+    "curr-gulf": { title: "Gulf Curricula", desc: "Summaries & practice tests" },
+    "curr-arab": { title: "Arab Curricula", desc: "Subjects & exams organization" },
+    "english-academy": { title: "English Language", desc: "Basics & conversation" },
+    "programming-tech": { title: "Programming & Tech", desc: "Web fundamentals" },
+    "kids-cartoon": { title: "Kids Corner", desc: "Educational stories" }
+  };
+
   function byId(id) {
     return document.getElementById(id);
+  }
+
+  function saveOriginalTexts() {
+    document.querySelectorAll("#courses-grid .course-card, #courses-grid article").forEach(function (card, idx) {
+      if (card.dataset.origAr) return;
+      var h = card.querySelector("h3");
+      var p = card.querySelector("p");
+      var meta = card.querySelector(".course-meta");
+      var keys = Object.keys(COURSE_MAP);
+      var matchedKey = keys.find(function (k) {
+        return card.innerHTML.indexOf(k) !== -1;
+      }) || keys[idx];
+
+      card.dataset.courseKey = matchedKey || "";
+      card.dataset.origAr = JSON.stringify({
+        h: h ? h.textContent : "",
+        p: p ? p.textContent : "",
+        meta: meta ? meta.innerHTML : ""
+      });
+    });
+  }
+
+  function translateCourses(lang) {
+    saveOriginalTexts();
+    var d = DICT[lang] || DICT.ar;
+
+    document.querySelectorAll("#courses-grid .course-card, #courses-grid article").forEach(function (card) {
+      var h = card.querySelector("h3");
+      var p = card.querySelector("p");
+      var meta = card.querySelector(".course-meta");
+      var btn = card.querySelector(".btn, button");
+      var key = card.dataset.courseKey;
+
+      if (lang === "en" && key && COURSE_MAP[key]) {
+        if (h) h.textContent = COURSE_MAP[key].title;
+        if (p) p.textContent = COURSE_MAP[key].desc;
+        if (meta) {
+          var spans = meta.querySelectorAll("span");
+          if (spans[0]) spans[0].textContent = d.freeWord;
+          if (spans[1]) {
+            var num = (spans[1].textContent || "").match(/\d+/);
+            spans[1].textContent = (num ? num[0] + " " : "") + d.lessonsWord;
+          }
+        }
+      } else if (card.dataset.origAr) {
+        try {
+          var orig = JSON.parse(card.dataset.origAr);
+          if (h && orig.h) h.textContent = orig.h;
+          if (p && orig.p) p.textContent = orig.p;
+          if (meta && orig.meta) meta.innerHTML = orig.meta;
+        } catch (_) {}
+      }
+
+      if (btn && /فتح المسار|open track/i.test(btn.textContent || "")) {
+        btn.textContent = d.openCourse;
+      }
+    });
   }
 
   function translatePage(lang) {
@@ -40,22 +122,36 @@
     var brandSub = document.querySelector(".brand-sub");
     var btnLang = byId("btn-lang") || byId("btn-l");
     var btnRole = byId("btn-role");
+    var heroH2 = document.querySelector(".hero h2");
+    var heroP = document.querySelector(".hero p");
     var lessonsTitle = byId("lessons-title");
 
     if (brandTitle) brandTitle.textContent = d.title;
     if (brandSub) brandSub.textContent = d.sub;
     if (btnLang) btnLang.textContent = d.langBtn;
     if (btnRole) btnRole.textContent = d.roleBtn;
+    if (heroH2) heroH2.textContent = d.heroHeading;
+    if (heroP) heroP.textContent = d.heroDesc;
 
-    document.querySelectorAll("#courses-grid .btn, #courses-grid button").forEach(function (el) {
-      if (/فتح المسار|open track/i.test(el.textContent || "")) {
-        el.textContent = d.openCourse;
+    document.querySelectorAll("button, a").forEach(function (el) {
+      var txt = (el.textContent || "").trim();
+      if (/نسخ ملخص التقدم|copy progress summary/i.test(txt)) {
+        el.textContent = d.copySummary;
+      }
+    });
+
+    document.querySelectorAll("*").forEach(function (el) {
+      if (el.children.length === 0 && /الإنجاز المحفوظ:|saved progress:/i.test(el.textContent || "")) {
+        var m = (el.textContent || "").match(/(\d+)\s*$/);
+        el.textContent = d.savedLabel + " " + (m ? m[1] : "0");
       }
     });
 
     if (lessonsTitle && /اختبار|quiz/i.test(lessonsTitle.textContent || "")) {
       lessonsTitle.textContent = d.quizTitle;
     }
+
+    translateCourses(lang);
   }
 
   function applyLang(lang) {
@@ -132,6 +228,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    saveOriginalTexts();
     if (document.documentElement.lang === "en") {
       translatePage("en");
     }
