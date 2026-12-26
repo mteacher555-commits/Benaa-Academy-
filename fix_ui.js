@@ -1,25 +1,27 @@
 (function () {
+  "use strict";
+
   var isApplying = false;
+  var STORAGE_KEY = "benaa_academy_state_v1";
 
   var DICT = {
     ar: {
       title: "أكاديمية بناء — بناء الإنسان",
-      sub: "منصة تعليمية شاملة • PWA • مجاني + اشتراكات اختيارية",
+      sub: "منصة تعليمية شاملة • PWA • مجانية + خطط اختيارية",
       langBtn: "English",
       roleBtn: "الدور: طالب",
       heroHeading: "تعلّم بعمق، واحفظ بإتقان، وتابع تقدّمك من أي جهاز",
-      heroDesc:
-        "محتوى أساسي مجاني للجميع في القرآن الكريم، الرقية الشرعية، المناهج الخليجية والعربية، اللغة الإنجليزية، تعليم الأطفال، الصحة والبرمجة — مع اشتراكات اختيارية للمتابعة المباشرة وتقارير أولياء الأمور.",
+      heroDesc: "محتوى أساسي مجاني للجميع مع باقات اختيارية للمتابعة المباشرة وتقارير أولياء الأمور.",
       tracksHeading: "المسارات التعليمية",
       copySummary: "نسخ ملخص التقدم",
       savedLabel: "الإنجاز المحفوظ:",
       openCourse: "فتح المسار",
       freeWord: "مجاني",
       lessonsWord: "دروس",
-         quickBtn: "اختبار سريع (+10 نقاط)",
-   certBtn: "إصدار شهادة إنجاز",
-   progressLabel: "نسبة الإنجاز العام",
-   pointsLabel: "النقاط المكتسبة",
+      quickBtn: "اختبار سريع (+10 نقاط)",
+      certBtn: "إصدار شهادة إنجاز",
+      progressLabel: "نسبة الإنجاز العام",
+      pointsLabel: "النقاط المكتسبة",
       quizTitle: "الاختبار السريع (+10 نقاط)",
       qLabel: "سؤال سريع:",
       qText: "ما أفضل طريقة لتثبيت الحفظ اليومي؟",
@@ -44,18 +46,17 @@
       langBtn: "العربية",
       roleBtn: "Role: Student",
       heroHeading: "Learn deeply, memorize with mastery, and track progress from any device",
-      heroDesc:
-        "Free core content for everyone in Quran, Ruqyah, Gulf & Arab curricula, English, kids learning, health, and coding — with optional plans for live follow-up and parent reports.",
+      heroDesc: "Free core content for everyone with optional plans for live coaching and parent reports.",
       tracksHeading: "Learning Tracks",
       copySummary: "Copy Progress Summary",
-         quickBtn: "Quick Quiz (+10 pts)",
-   certBtn: "Issue Certificate",
-   progressLabel: "Overall Progress",
-   pointsLabel: "Points Earned",
       savedLabel: "Saved Progress:",
       openCourse: "Open Track",
       freeWord: "Free",
       lessonsWord: "lessons",
+      quickBtn: "Quick Quiz (+10 pts)",
+      certBtn: "Issue Certificate",
+      progressLabel: "Overall Progress",
+      pointsLabel: "Points Earned",
       quizTitle: "Quick Quiz (+10 pts)",
       qLabel: "Quick Question:",
       qText: "What is the best way for daily memorization?",
@@ -70,58 +71,26 @@
       mushaf: "Madinah Mushaf",
       completeLesson: "Complete lesson (+pts)",
       liveHeading: "Live & Zoom",
-      liveDesc: "Daily at 6:00 PM & 9:00 PM — link a Jitsi, Meet, or Zoom room.",
+      liveDesc: "Daily at 6:00 PM & 9:00 PM — connect Jitsi, Meet, or Zoom.",
       enterLive: "Join live session",
       saveLink: "Save link"
     }
   };
 
   var COURSE_MAP = {
-      var ROLES = {
-    ar: ["طالب", "معلم", "ولي أمر"],
-    en: ["Student", "Teacher", "Parent"]
+    "quran-hifz": { title: "Holy Quran" },
+    "quran-tajweed": { title: "Tajweed & Recitation" },
+    "ruqyah-guide": { title: "Ruqyah & Remembrance" },
+    "curr-gulf": { title: "Gulf Curricula" },
+    "curr-arab": { title: "Arab Curricula" },
+    "english-academy": { title: "English Academy" },
+    "programming-tech": { title: "Programming & Tech" },
+    "kids-cartoon": { title: "Kids Corner" }
   };
 
-  function getRoleIndex() {
-    try {
-      var raw = localStorage.getItem("benaa_academy_state_v1");
-      var st = raw ? JSON.parse(raw) : {};
-      var idx = Number(st.roleIndex);
-      return idx === 1 || idx === 2 ? idx : 0;
-    } catch (_) {
-      return 0;
-    }
-  }
-
-  function setRoleIndex(idx) {
-    var safeIdx = ((Number(idx) % 3) + 3) % 3;
-    try {
-      var raw = localStorage.getItem("benaa_academy_state_v1");
-      var st = raw ? JSON.parse(raw) : {};
-      st.roleIndex = safeIdx;
-      localStorage.setItem("benaa_academy_state_v1", JSON.stringify(st));
-    } catch (_) {}
-    return safeIdx;
-  }
-
-  function applyRole(lang, idx) {
-    var btnRole = byId("btn-role");
-    if (!btnRole) return;
-    var activeLang = lang === "en" ? "en" : "ar";
-    var list = ROLES[activeLang];
-    var roleName = list[idx] || list[0];
-    btnRole.textContent = (activeLang === "en" ? "Role: " : "الدور: ") + roleName;
-    btnRole.setAttribute("data-role-index", String(idx));
-  }
-
-    "quran-hifz": { title: "Holy Quran", desc: "Structured memorization & review" },
-    "quran-tajweed": { title: "Tajweed & Recitation", desc: "Articulation points & rules" },
-    "ruqyah-guide": { title: "Ruqyah & Remembrances", desc: "Verified daily remembrances" },
-    "curr-gulf": { title: "Gulf Curricula", desc: "Summaries & practice tests" },
-    "curr-arab": { title: "Arab Curricula", desc: "Subjects & exams organization" },
-    "english-academy": { title: "English Language", desc: "Basics & conversation" },
-    "programming-tech": { title: "Programming & Tech", desc: "Web fundamentals" },
-    "kids-cartoon": { title: "Kids Corner", desc: "Educational stories" }
+  var ROLES = {
+    ar: ["طالب", "معلم", "ولي أمر"],
+    en: ["Student", "Teacher", "Parent"]
   };
 
   function byId(id) {
@@ -132,12 +101,53 @@
     return String(str || "").replace(/\s+/g, " ").trim();
   }
 
+  function readState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function writeState(patch) {
+    try {
+      var st = readState();
+      Object.keys(patch).forEach(function (k) {
+        st[k] = patch[k];
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+    } catch (_) {}
+  }
+
+  function getRoleIndex() {
+    var idx = Number(readState().roleIndex);
+    return idx === 1 || idx === 2 ? idx : 0;
+  }
+
+  function setRoleIndex(idx) {
+    var safeIdx = ((Number(idx) % 3) + 3) % 3;
+    writeState({ roleIndex: safeIdx });
+    return safeIdx;
+  }
+
+  function applyRole(lang, idx) {
+    var btnRole = byId("btn-role");
+    if (!btnRole) return;
+    var activeLang = lang === "en" ? "en" : "ar";
+    var list = ROLES[activeLang];
+    var roleName = list[idx] || list[0];
+    var nextText = (activeLang === "en" ? "Role: " : "الدور: ") + roleName;
+    if (btnRole.textContent !== nextText) btnRole.textContent = nextText;
+    btnRole.setAttribute("data-role-index", String(idx));
+  }
+
   function saveOriginalTexts() {
-    document.querySelectorAll("#courses-grid .course-card, #courses-grid article").forEach(function (card, idx) {
+    document.querySelectorAll("#courses-grid .card, .course-card").forEach(function (card, idx) {
       if (card.dataset.origAr) return;
       var h = card.querySelector("h3");
       var p = card.querySelector("p");
-      var meta = card.querySelector(".course-meta");
+      var meta = card.querySelector(".course-meta, .meta");
       var keys = Object.keys(COURSE_MAP);
       var matchedKey = keys.find(function (k) {
         return card.innerHTML.indexOf(k) !== -1;
@@ -156,23 +166,22 @@
     saveOriginalTexts();
     var d = DICT[lang] || DICT.ar;
 
-    document.querySelectorAll("#courses-grid .course-card, #courses-grid article").forEach(function (card) {
+    document.querySelectorAll("#courses-grid .card, .course-card").forEach(function (card) {
       var h = card.querySelector("h3");
       var p = card.querySelector("p");
-      var meta = card.querySelector(".course-meta");
-      var btn = card.querySelector(".btn, button");
+      var meta = card.querySelector(".course-meta, .meta");
+      var btn = card.querySelector(".btn, button, a");
       var key = card.dataset.courseKey;
 
       if (lang === "en" && key && COURSE_MAP[key]) {
         if (h && h.textContent !== COURSE_MAP[key].title) h.textContent = COURSE_MAP[key].title;
-        if (p && p.textContent !== COURSE_MAP[key].desc) p.textContent = COURSE_MAP[key].desc;
         if (meta) {
           var spans = meta.querySelectorAll("span");
           if (spans[0] && spans[0].textContent !== d.freeWord) spans[0].textContent = d.freeWord;
           if (spans[1]) {
-            var num = (spans[1].textContent || "").match(/\d+/);
-            var nextSpan = (num ? num[0] + " " : "") + d.lessonsWord;
-            if (spans[1].textContent !== nextSpan) spans[1].textContent = nextSpan;
+            var m = (spans[1].textContent || "").match(/\d+/);
+            var nextMeta = (m ? m[0] + " " : "") + d.lessonsWord;
+            if (spans[1].textContent !== nextMeta) spans[1].textContent = nextMeta;
           }
         }
       } else if (card.dataset.origAr) {
@@ -184,7 +193,7 @@
         } catch (_) {}
       }
 
-      if (btn && /فتح المسار|open track/i.test(btn.textContent || "") && btn.textContent !== d.openCourse) {
+      if (btn && /فتح المسار|open track/i.test(normText(btn.textContent)) && btn.textContent !== d.openCourse) {
         btn.textContent = d.openCourse;
       }
     });
@@ -195,14 +204,14 @@
     if (!panel) return;
     var d = DICT[lang] || DICT.ar;
 
-    panel.querySelectorAll("h2, h3, p, a, button, strong, li").forEach(function (el) {
+    panel.querySelectorAll("h2, h3, p, a, button, span, label").forEach(function (el) {
       if (el.children.length > 0) return;
       var txt = normText(el.textContent);
       var next = null;
 
-      if (txt === DICT.ar.quranHifzHeading || txt === DICT.en.quranHifzHeading) {
+      if (txt === normText(DICT.ar.quranHifzHeading) || txt === normText(DICT.en.quranHifzHeading)) {
         next = d.quranHifzHeading;
-      } else if (txt === DICT.ar.lesson1Tab || txt === DICT.en.lesson1Tab) {
+      } else if (txt === normText(DICT.ar.lesson1Tab) || txt === normText(DICT.en.lesson1Tab)) {
         next = d.lesson1Tab;
       } else if (/فتح الفيديو خارجيًا|open video externally/i.test(txt)) {
         next = d.openVideoExt;
@@ -212,9 +221,9 @@
         next = d.mushaf;
       } else if (/إتمام الدرس|complete lesson/i.test(txt)) {
         next = d.completeLesson;
-      } else if (/البث المباشر و zoom|live & zoom/i.test(txt)) {
+      } else if (/البث المباشر و\s*zoom|live & zoom/i.test(txt)) {
         next = d.liveHeading;
-      } else if (/zoom يوميًا|daily at 6:00 pm/i.test(txt)) {
+      } else if (/zoom يوميًا|6:00 و\s*9:00|daily at 6:00 pm/i.test(txt)) {
         next = d.liveDesc;
       } else if (/دخول البث المباشر|join live session/i.test(txt)) {
         next = d.enterLive;
@@ -225,6 +234,7 @@
       if (next && el.textContent !== next) el.textContent = next;
     });
   }
+
   function translatePage(lang) {
     if (isApplying) return;
     isApplying = true;
@@ -233,7 +243,6 @@
       var brandTitle = document.querySelector(".brand-title");
       var brandSub = document.querySelector(".brand-sub");
       var btnLang = byId("btn-lang") || byId("btn-l");
-      var btnRole = byId("btn-role");
       var heroH2 = document.querySelector(".hero h2");
       var heroP = document.querySelector(".hero p");
       var sectionTitle = document.querySelector(".section-title");
@@ -242,9 +251,10 @@
       if (brandTitle && brandTitle.textContent !== d.title) brandTitle.textContent = d.title;
       if (brandSub && brandSub.textContent !== d.sub) brandSub.textContent = d.sub;
       if (btnLang && btnLang.textContent !== d.langBtn) btnLang.textContent = d.langBtn;
-            if (btnRole) applyRole(lang, getRoleIndex());
+      applyRole(lang, getRoleIndex());
       if (heroH2 && heroH2.textContent !== d.heroHeading) heroH2.textContent = d.heroHeading;
       if (heroP && heroP.textContent !== d.heroDesc) heroP.textContent = d.heroDesc;
+
       if (sectionTitle && /المسارات التعليمية|learning tracks/i.test(normText(sectionTitle.textContent))) {
         if (sectionTitle.textContent !== d.tracksHeading) sectionTitle.textContent = d.tracksHeading;
       }
@@ -253,30 +263,21 @@
         var txt = normText(el.textContent);
         if (/نسخ ملخص التقدم|copy progress summary/i.test(txt) && el.textContent !== d.copySummary) {
           el.textContent = d.copySummary;
-        }
-      });
-
-            document.querySelectorAll(".card, section, div, p, span").forEach(function (el) {
-        if (el.children.length === 0 && /الإنجاز المحفوظ:|saved progress:/i.test(el.textContent || "")) {
-          var m = (el.textContent || "").match(/(\d+)\s*$/);
-          var nextSaved = d.savedLabel + " " + (m ? m[1] : "0");
-          if (el.textContent !== nextSaved) el.textContent = nextSaved;
-        }
-      });
-
-      document.querySelectorAll("button, a").forEach(function (el) {
-        var txt = normText(el.textContent);
-        if (/اختبار سريع|quick quiz/i.test(txt) && el.textContent !== d.quickBtn) {
+        } else if (/اختبار سريع|quick quiz/i.test(txt) && el.textContent !== d.quickBtn) {
           el.textContent = d.quickBtn;
         } else if (/إصدار شهادة إنجاز|issue certificate/i.test(txt) && el.textContent !== d.certBtn) {
           el.textContent = d.certBtn;
         }
       });
 
-      document.querySelectorAll(".stat-label, .card .label, .card p, .card span, .card h3").forEach(function (el) {
+      document.querySelectorAll(".card, section, div, p, span, h3").forEach(function (el) {
         if (el.children.length > 0) return;
         var txt = normText(el.textContent);
-        if (/نسبة الإنجاز العام|overall progress/i.test(txt) && el.textContent !== d.progressLabel) {
+        if (/الإنجاز المحفوظ:|saved progress:/i.test(txt)) {
+          var m = txt.match(/(\d+)\s*$/);
+          var nextSaved = d.savedLabel + " " + (m ? m[1] : "0");
+          if (el.textContent !== nextSaved) el.textContent = nextSaved;
+        } else if (/نسبة الإنجاز العام|overall progress/i.test(txt) && el.textContent !== d.progressLabel) {
           el.textContent = d.progressLabel;
         } else if (/النقاط المكتسبة|points earned/i.test(txt) && el.textContent !== d.pointsLabel) {
           el.textContent = d.pointsLabel;
@@ -295,15 +296,11 @@
   }
 
   function applyLang(lang) {
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-    translatePage(lang);
-    try {
-      var raw = localStorage.getItem("benaa_academy_state_v1");
-      var st = raw ? JSON.parse(raw) : {};
-      st.lang = lang;
-      localStorage.setItem("benaa_academy_state_v1", JSON.stringify(st));
-    } catch (_) {}
+    var activeLang = lang === "en" ? "en" : "ar";
+    document.documentElement.lang = activeLang;
+    document.documentElement.dir = activeLang === "ar" ? "rtl" : "ltr";
+    translatePage(activeLang);
+    writeState({ lang: activeLang });
   }
 
   function toggleTheme() {
@@ -325,9 +322,8 @@
       panel.style.display = "block";
       panel.hidden = false;
     }
-    if (titleEl) {
-      titleEl.textContent = d.quizTitle;
-    }
+    if (titleEl) titleEl.textContent = d.quizTitle;
+
     var target = listEl || panel;
     if (!target) return;
 
@@ -353,12 +349,7 @@
           var current = ptsEl ? Number(ptsEl.textContent) || 0 : 0;
           var nextPts = current + 10;
           if (ptsEl) ptsEl.textContent = String(nextPts);
-          try {
-            var raw = localStorage.getItem("benaa_academy_state_v1");
-            var st = raw ? JSON.parse(raw) : {};
-            st.points = nextPts;
-            localStorage.setItem("benaa_academy_state_v1", JSON.stringify(st));
-          } catch (_) {}
+          writeState({ points: nextPts });
           fb.textContent = d.okMsg;
         } else {
           fb.textContent = d.badMsg;
@@ -368,8 +359,13 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    saveOriginalTexts();    applyRole(document.documentElement.lang === "en" ? "en" : "ar", getRoleIndex());
-    if (document.documentElement.lang === "en") {
+    saveOriginalTexts();
+    var savedLang = readState().lang;
+    var activeLang = savedLang === "en" || document.documentElement.lang === "en" ? "en" : "ar";
+    document.documentElement.lang = activeLang;
+    document.documentElement.dir = activeLang === "ar" ? "rtl" : "ltr";
+    applyRole(activeLang, getRoleIndex());
+    if (activeLang === "en") {
       translatePage("en");
     }
   });
@@ -380,6 +376,14 @@
 
     var id = target.id || "";
     var text = normText(target.textContent);
+
+    if (id === "btn-role" || target.closest("#btn-role")) {
+      e.preventDefault();
+      var currentLang = document.documentElement.lang === "en" ? "en" : "ar";
+      var nextIdx = setRoleIndex(getRoleIndex() + 1);
+      applyRole(currentLang, nextIdx);
+      return;
+    }
 
     if (id === "btn-lang" || id === "btn-l" || /english|العربية/i.test(text)) {
       e.preventDefault();
@@ -397,13 +401,6 @@
     if (id === "btn-quick" || target.hasAttribute("data-quick-quiz") || /اختبار سريع|quick quiz/i.test(text)) {
       e.preventDefault();
       openQuickQuizSafe();
-      return;
-    }
-    if (id === "btn-role" || target.closest("#btn-role")) {
-      e.preventDefault();
-      var currentLang = document.documentElement.lang === "en" ? "en" : "ar";
-      var nextIdx = setRoleIndex(getRoleIndex() + 1);
-      applyRole(currentLang, nextIdx);
       return;
     }
 
