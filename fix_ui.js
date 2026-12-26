@@ -38,7 +38,14 @@
       liveHeading: "البث المباشر و Zoom",
       liveDesc: "Zoom يوميًا 6:00 و9:00 مساءً — يمكن ربط غرفة Jitsi أو Meet أو Zoom.",
       enterLive: "دخول البث المباشر",
-      saveLink: "حفظ الرابط"
+      saveLink: "حفظ الرابط",
+      certTitle: "شهادة إنجاز — أكاديمية بناء",
+      certBody: "يشهد هذا الملخص بإتمام المتعلم لجزء من خطته التعليمية في أكاديمية بناء.",
+      certRolePrefix: "الدور:",
+      certPointsPrefix: "النقاط:",
+      certClose: "إغلاق",
+      certPrint: "طباعة الشهادة",
+      copiedMsg: "تم نسخ ملخص التقدم بنجاح."
     },
     en: {
       title: "Benaa Academy — Building the Human",
@@ -73,7 +80,14 @@
       liveHeading: "Live & Zoom",
       liveDesc: "Daily at 6:00 PM & 9:00 PM — connect Jitsi, Meet, or Zoom.",
       enterLive: "Join live session",
-      saveLink: "Save link"
+      saveLink: "Save link",
+      certTitle: "Certificate of Completion — Benaa Academy",
+      certBody: "This summary confirms the learner's progress in Benaa Academy.",
+      certRolePrefix: "Role:",
+      certPointsPrefix: "Points:",
+      certClose: "Close",
+      certPrint: "Print Certificate",
+      copiedMsg: "Progress summary copied successfully."
     }
   };
 
@@ -93,29 +107,20 @@
     en: ["Student", "Teacher", "Parent"]
   };
 
-  function byId(id) {
-    return document.getElementById(id);
-  }
-
-  function normText(str) {
-    return String(str || "").replace(/\s+/g, " ").trim();
-  }
+  function byId(id) { return document.getElementById(id); }
+  function normText(str) { return String(str || "").replace(/\s+/g, " ").trim(); }
 
   function readState() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       return raw ? JSON.parse(raw) : {};
-    } catch (_) {
-      return {};
-    }
+    } catch (_) { return {}; }
   }
 
   function writeState(patch) {
     try {
       var st = readState();
-      Object.keys(patch).forEach(function (k) {
-        st[k] = patch[k];
-      });
+      Object.keys(patch).forEach(function (k) { st[k] = patch[k]; });
       localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
     } catch (_) {}
   }
@@ -135,13 +140,11 @@
     var btnRole = byId("btn-role");
     if (!btnRole) return;
     var activeLang = lang === "en" ? "en" : "ar";
-    var list = ROLES[activeLang];
-    var roleName = list[idx] || list[0];
+    var roleName = (ROLES[activeLang][idx] || ROLES[activeLang][0]);
     var nextText = (activeLang === "en" ? "Role: " : "الدور: ") + roleName;
     if (btnRole.textContent !== nextText) btnRole.textContent = nextText;
     btnRole.setAttribute("data-role-index", String(idx));
   }
-
   function saveOriginalTexts() {
     document.querySelectorAll("#courses-grid .card, .course-card").forEach(function (card, idx) {
       if (card.dataset.origAr) return;
@@ -235,6 +238,35 @@
     });
   }
 
+  function translateCertificateAndSummary(lang) {
+    var d = DICT[lang] || DICT.ar;
+    var roleName = (ROLES[lang] || ROLES.ar)[getRoleIndex()];
+    var ptsEl = byId("points-val");
+    var pts = ptsEl ? normText(ptsEl.textContent) : "0";
+
+    document.querySelectorAll(".modal, .certificate, #certificate-modal, [id*='cert'], [class*='cert']").forEach(function (box) {
+      box.querySelectorAll("h1, h2, h3, p, button, span, strong").forEach(function (el) {
+        if (el.children.length > 0) return;
+        var txt = normText(el.textContent);
+        if (/شهادة إنجاز|certificate of completion/i.test(txt) && el.textContent !== d.certTitle) {
+          el.textContent = d.certTitle;
+        } else if (/يشهد هذا الملخص|this summary confirms/i.test(txt) && el.textContent !== d.certBody) {
+          el.textContent = d.certBody;
+        } else if (/^إغلاق$|^close$/i.test(txt) && el.textContent !== d.certClose) {
+          el.textContent = d.certClose;
+        } else if (/طباعة الشهادة|print certificate/i.test(txt) && el.textContent !== d.certPrint) {
+          el.textContent = d.certPrint;
+        } else if (/^(الدور:|role:)/i.test(txt)) {
+          var nextRole = d.certRolePrefix + " " + roleName;
+          if (el.textContent !== nextRole) el.textContent = nextRole;
+        } else if (/^(النقاط:|points:)/i.test(txt)) {
+          var nextPts = d.certPointsPrefix + " " + pts;
+          if (el.textContent !== nextPts) el.textContent = nextPts;
+        }
+      });
+    });
+  }
+
   function translatePage(lang) {
     if (isApplying) return;
     isApplying = true;
@@ -290,11 +322,11 @@
 
       translateCourses(lang);
       translateLessonPanel(lang);
+      translateCertificateAndSummary(lang);
     } finally {
       isApplying = false;
     }
   }
-
   function applyLang(lang) {
     var activeLang = lang === "en" ? "en" : "ar";
     document.documentElement.lang = activeLang;
@@ -360,6 +392,13 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     saveOriginalTexts();
+    var savedTheme = null;
+    try { savedTheme = localStorage.getItem("benaa_theme"); } catch (_) {}
+    if (savedTheme === "dark" || savedTheme === "light") {
+      document.documentElement.setAttribute("data-theme", savedTheme);
+      document.body.classList.toggle("dark", savedTheme === "dark");
+    }
+
     var savedLang = readState().lang;
     var activeLang = savedLang === "en" || document.documentElement.lang === "en" ? "en" : "ar";
     document.documentElement.lang = activeLang;
@@ -408,6 +447,12 @@
       setTimeout(function () {
         translateLessonPanel("en");
       }, 0);
+    }
+
+    if (document.documentElement.lang === "en" && /إصدار شهادة|issue certificate|نسخ ملخص|copy progress/i.test(text)) {
+      setTimeout(function () {
+        translateCertificateAndSummary("en");
+      }, 80);
     }
   }, true);
 })();
