@@ -1,11 +1,67 @@
 (function () {
+  var DICT = {
+    ar: {
+      title: "أكاديمية بناء — بناء الإنسان",
+      sub: "منصة تعليمية شاملة • PWA • مجاني + اشتراكات اختيارية",
+      langBtn: "English",
+      roleBtn: "الدور: طالب",
+      openCourse: "فتح المسار",
+      quizTitle: "الاختبار السريع (+10 نقاط)",
+      qLabel: "سؤال سريع:",
+      qText: "ما أفضل طريقة لتثبيت الحفظ اليومي؟",
+      optOk: "ورد ثابت ومراجعة منتظمة",
+      optBad: "الحفظ العشوائي",
+      okMsg: "أحسنت! تمت إضافة +10 نقاط.",
+      badMsg: "جرّب الخيار الآخر."
+    },
+    en: {
+      title: "Benaa Academy — Building the Human",
+      sub: "Comprehensive learning platform • PWA • Free + optional plans",
+      langBtn: "العربية",
+      roleBtn: "Role: Student",
+      openCourse: "Open Track",
+      quizTitle: "Quick Quiz (+10 pts)",
+      qLabel: "Quick Question:",
+      qText: "What is the best way for daily memorization?",
+      optOk: "Steady portion & regular review",
+      optBad: "Random cramming",
+      okMsg: "Great! +10 points added.",
+      badMsg: "Try the other option."
+    }
+  };
+
   function byId(id) {
     return document.getElementById(id);
+  }
+
+  function translatePage(lang) {
+    var d = DICT[lang] || DICT.ar;
+    var brandTitle = document.querySelector(".brand-title");
+    var brandSub = document.querySelector(".brand-sub");
+    var btnLang = byId("btn-lang") || byId("btn-l");
+    var btnRole = byId("btn-role");
+    var lessonsTitle = byId("lessons-title");
+
+    if (brandTitle) brandTitle.textContent = d.title;
+    if (brandSub) brandSub.textContent = d.sub;
+    if (btnLang) btnLang.textContent = d.langBtn;
+    if (btnRole) btnRole.textContent = d.roleBtn;
+
+    document.querySelectorAll("#courses-grid .btn, #courses-grid button").forEach(function (el) {
+      if (/فتح المسار|open track/i.test(el.textContent || "")) {
+        el.textContent = d.openCourse;
+      }
+    });
+
+    if (lessonsTitle && /اختبار|quiz/i.test(lessonsTitle.textContent || "")) {
+      lessonsTitle.textContent = d.quizTitle;
+    }
   }
 
   function applyLang(lang) {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    translatePage(lang);
     try {
       var raw = localStorage.getItem("benaa_academy_state_v1");
       var st = raw ? JSON.parse(raw) : {};
@@ -26,25 +82,25 @@
     var panel = byId("lessons-panel");
     var titleEl = byId("lessons-title");
     var listEl = byId("lessons-list");
-    var isAr = document.documentElement.dir !== "ltr";
+    var lang = document.documentElement.lang === "en" ? "en" : "ar";
+    var d = DICT[lang];
 
     if (panel) {
       panel.style.display = "block";
       panel.hidden = false;
     }
     if (titleEl) {
-      titleEl.textContent = isAr ? "الاختبار السريع (+10 نقاط)" : "Quick Quiz (+10 pts)";
+      titleEl.textContent = d.quizTitle;
     }
     var target = listEl || panel;
     if (!target) return;
 
     target.innerHTML =
       '<div class="card" id="benaa-quick-quiz" style="margin-top:12px">' +
-        "<p><strong>" + (isAr ? "سؤال سريع:" : "Quick Question:") + "</strong> " +
-        (isAr ? "ما أفضل طريقة لتثبيت الحفظ اليومي؟" : "Best way for daily memorization?") + "</p>" +
+        "<p><strong>" + d.qLabel + "</strong> " + d.qText + "</p>" +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
-          '<button type="button" class="btn q-opt" data-ok="1">' + (isAr ? "ورد ثابت ومراجعة منتظمة" : "Steady portion & review") + "</button>" +
-          '<button type="button" class="btn q-opt" data-ok="0">' + (isAr ? "الحفظ العشوائي" : "Random cramming") + "</button>" +
+          '<button type="button" class="btn q-opt" data-ok="1">' + d.optOk + "</button>" +
+          '<button type="button" class="btn q-opt" data-ok="0">' + d.optBad + "</button>" +
         "</div>" +
         '<p id="q-feedback" style="margin-top:10px;font-weight:600"></p>' +
       "</div>";
@@ -67,13 +123,19 @@
             st.points = nextPts;
             localStorage.setItem("benaa_academy_state_v1", JSON.stringify(st));
           } catch (_) {}
-          fb.textContent = isAr ? "أحسنتِ! تمت إضافة +10 نقاط." : "Great! +10 pts added.";
+          fb.textContent = d.okMsg;
         } else {
-          fb.textContent = isAr ? "جرّبي الخيار الآخر." : "Try the other option.";
+          fb.textContent = d.badMsg;
         }
       });
     });
   }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    if (document.documentElement.lang === "en") {
+      translatePage("en");
+    }
+  });
 
   document.addEventListener("click", function (e) {
     var target = e.target && e.target.closest ? e.target.closest("button, a") : null;
