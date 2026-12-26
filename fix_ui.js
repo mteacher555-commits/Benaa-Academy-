@@ -10,6 +10,7 @@
       heroHeading: "تعلّم بعمق، واحفظ بإتقان، وتابع تقدّمك من أي جهاز",
       heroDesc:
         "محتوى أساسي مجاني للجميع في القرآن الكريم، الرقية الشرعية، المناهج الخليجية والعربية، اللغة الإنجليزية، تعليم الأطفال، الصحة والبرمجة — مع اشتراكات اختيارية للمتابعة المباشرة وتقارير أولياء الأمور.",
+      tracksHeading: "المسارات التعليمية",
       copySummary: "نسخ ملخص التقدم",
       savedLabel: "الإنجاز المحفوظ:",
       openCourse: "فتح المسار",
@@ -22,6 +23,8 @@
       optBad: "الحفظ العشوائي",
       okMsg: "أحسنت! تمت إضافة +10 نقاط.",
       badMsg: "جرّب الخيار الآخر.",
+      quranHifzHeading: "القرآن الكريم — حفظ ومراجعة منظمة",
+      lesson1Tab: "الدرس 1: خطة الحفظ",
       openVideoExt: "فتح الفيديو خارجيًا",
       refsLabel: "المراجع والروابط:",
       mushaf: "مصحف المدينة النبوية",
@@ -39,6 +42,7 @@
       heroHeading: "Learn deeply, memorize with mastery, and track progress from any device",
       heroDesc:
         "Free core content for everyone in Quran, Ruqyah, Gulf & Arab curricula, English, kids learning, health, and coding — with optional plans for live follow-up and parent reports.",
+      tracksHeading: "Learning Tracks",
       copySummary: "Copy Progress Summary",
       savedLabel: "Saved Progress:",
       openCourse: "Open Track",
@@ -51,12 +55,14 @@
       optBad: "Random cramming",
       okMsg: "Great! +10 points added.",
       badMsg: "Try the other option.",
+      quranHifzHeading: "Holy Quran — Structured Memorization & Review",
+      lesson1Tab: "Lesson 1: Memorization Plan",
       openVideoExt: "Open video externally",
       refsLabel: "References & links:",
       mushaf: "Madinah Mushaf",
       completeLesson: "Complete lesson (+pts)",
       liveHeading: "Live & Zoom",
-      liveDesc: "Zoom daily at 6:00 PM & 9:00 PM — link a Jitsi, Meet, or Zoom room.",
+      liveDesc: "Daily at 6:00 PM & 9:00 PM — link a Jitsi, Meet, or Zoom room.",
       enterLive: "Join live session",
       saveLink: "Save link"
     }
@@ -75,6 +81,10 @@
 
   function byId(id) {
     return document.getElementById(id);
+  }
+
+  function normText(str) {
+    return String(str || "").replace(/\s+/g, " ").trim();
   }
 
   function saveOriginalTexts() {
@@ -142,22 +152,34 @@
 
     panel.querySelectorAll("h2, h3, p, a, button, strong, li").forEach(function (el) {
       if (el.children.length > 0) return;
-      var txt = (el.textContent || "").trim();
+      var txt = normText(el.textContent);
       var next = null;
 
-      if (/فتح الفيديو خارجيًا|open video externally/i.test(txt)) next = d.openVideoExt;
-      else if (/المراجع والروابط|references & links/i.test(txt)) next = d.refsLabel;
-      else if (/مصحف المدينة النبوية|madinah mushaf/i.test(txt)) next = d.mushaf;
-      else if (/إتمام الدرس|complete lesson/i.test(txt)) next = d.completeLesson;
-      else if (/البث المباشر و zoom|live & zoom/i.test(txt)) next = d.liveHeading;
-      else if (/zoom يوميًا|zoom daily/i.test(txt)) next = d.liveDesc;
-      else if (/دخول البث المباشر|join live session/i.test(txt)) next = d.enterLive;
-      else if (/حفظ الرابط|save link/i.test(txt)) next = d.saveLink;
+      if (txt === DICT.ar.quranHifzHeading || txt === DICT.en.quranHifzHeading) {
+        next = d.quranHifzHeading;
+      } else if (txt === DICT.ar.lesson1Tab || txt === DICT.en.lesson1Tab) {
+        next = d.lesson1Tab;
+      } else if (/فتح الفيديو خارجيًا|open video externally/i.test(txt)) {
+        next = d.openVideoExt;
+      } else if (/المراجع والروابط|references & links/i.test(txt)) {
+        next = d.refsLabel;
+      } else if (/مصحف المدينة النبوية|madinah mushaf/i.test(txt)) {
+        next = d.mushaf;
+      } else if (/إتمام الدرس|complete lesson/i.test(txt)) {
+        next = d.completeLesson;
+      } else if (/البث المباشر و zoom|live & zoom/i.test(txt)) {
+        next = d.liveHeading;
+      } else if (/zoom يوميًا|daily at 6:00 pm/i.test(txt)) {
+        next = d.liveDesc;
+      } else if (/دخول البث المباشر|join live session/i.test(txt)) {
+        next = d.enterLive;
+      } else if (/حفظ الرابط|save link/i.test(txt)) {
+        next = d.saveLink;
+      }
 
       if (next && el.textContent !== next) el.textContent = next;
     });
   }
-
   function translatePage(lang) {
     if (isApplying) return;
     isApplying = true;
@@ -169,6 +191,7 @@
       var btnRole = byId("btn-role");
       var heroH2 = document.querySelector(".hero h2");
       var heroP = document.querySelector(".hero p");
+      var sectionTitle = document.querySelector(".section-title");
       var lessonsTitle = byId("lessons-title");
 
       if (brandTitle && brandTitle.textContent !== d.title) brandTitle.textContent = d.title;
@@ -178,8 +201,12 @@
       if (heroH2 && heroH2.textContent !== d.heroHeading) heroH2.textContent = d.heroHeading;
       if (heroP && heroP.textContent !== d.heroDesc) heroP.textContent = d.heroDesc;
 
+      if (sectionTitle && /المسارات التعليمية|learning tracks/i.test(normText(sectionTitle.textContent))) {
+        if (sectionTitle.textContent !== d.tracksHeading) sectionTitle.textContent = d.tracksHeading;
+      }
+
       document.querySelectorAll("button, a").forEach(function (el) {
-        var txt = (el.textContent || "").trim();
+        var txt = normText(el.textContent);
         if (/نسخ ملخص التقدم|copy progress summary/i.test(txt) && el.textContent !== d.copySummary) {
           el.textContent = d.copySummary;
         }
@@ -289,7 +316,7 @@
     if (!target) return;
 
     var id = target.id || "";
-    var text = (target.textContent || "").trim();
+    var text = normText(target.textContent);
 
     if (id === "btn-lang" || id === "btn-l" || /english|العربية/i.test(text)) {
       e.preventDefault();
@@ -307,6 +334,13 @@
     if (id === "btn-quick" || target.hasAttribute("data-quick-quiz") || /اختبار سريع|quick quiz/i.test(text)) {
       e.preventDefault();
       openQuickQuizSafe();
+      return;
+    }
+
+    if (document.documentElement.lang === "en" && target.closest("#lessons-panel")) {
+      setTimeout(function () {
+        translateLessonPanel("en");
+      }, 0);
     }
   }, true);
 })();
