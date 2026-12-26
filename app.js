@@ -326,4 +326,60 @@
     renderCoursesGrid();
     renderLessonsPanel();
   });
+    document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest("#btn-quick, [data-quick-quiz]") : null;
+    if (!btn) return;
+    e.preventDefault();
+
+    var panel = document.getElementById("lessons-panel");
+    var titleEl = document.getElementById("lessons-title");
+    var listEl = document.getElementById("lessons-list");
+
+    if (panel) panel.style.display = "block";
+    if (titleEl) titleEl.textContent = state.lang === "ar" ? "الاختبار السريع (+10 نقاط)" : "Quick Quiz (+10 pts)";
+
+    var target = listEl || panel;
+    if (!target) {
+      alert(state.lang === "ar" ? "الاختبار السريع: ما أول خطوة لتثبيت الحفظ؟" : "Quick Quiz");
+      return;
+    }
+
+    var quizHtml =
+      '<div class="card" id="benaa-quick-quiz" style="margin-top:12px">' +
+        '<p><strong>' + (state.lang === "ar" ? "سؤال سريع:" : "Quick Question:") + "</strong> " +
+        (state.lang === "ar" ? "ما أفضل طريقة لتثبيت الحفظ اليومي؟" : "Best way for daily memorization?") + "</p>" +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
+          '<button type="button" class="btn q-opt" data-ok="1">' + (state.lang === "ar" ? "ورد ثابت ومراجعة منتظمة" : "Steady portion & review") + "</button>" +
+          '<button type="button" class="btn q-opt" data-ok="0">' + (state.lang === "ar" ? "الحفظ العشوائي" : "Random cramming") + "</button>" +
+        "</div>" +
+        '<p id="q-feedback" style="margin-top:10px;font-weight:600"></p>' +
+      "</div>";
+
+    if (listEl) {
+      listEl.innerHTML = quizHtml;
+    } else {
+      panel.insertAdjacentHTML("afterbegin", quizHtml);
+    }
+
+    panel && panel.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    var box = document.getElementById("benaa-quick-quiz");
+    if (box) {
+      box.querySelectorAll(".q-opt").forEach(function (opt) {
+        opt.addEventListener("click", function () {
+          var ok = opt.getAttribute("data-ok") === "1";
+          var fb = document.getElementById("q-feedback");
+          if (ok) {
+            state.points = (Number(state.points) || 0) + 10;
+            saveState();
+            updateStats();
+            if (fb) fb.textContent = state.lang === "ar" ? "أحسنتِ! تمت إضافة +10 نقاط." : "Great! +10 pts added.";
+          } else if (fb) {
+            fb.textContent = state.lang === "ar" ? "جرّبي الخيار الآخر." : "Try the other option.";
+          }
+        });
+      });
+    }
+  });
+
 })();
