@@ -13,8 +13,14 @@ window.BENAA_CATALOG = [
         id: "qh-1",
         title: { ar: "الدرس 1: خطة الحفظ", en: "Lesson 1: Plan" },
         summary: { ar: "ورد يومي ثابت ومراجعة أسبوعية.", en: "Daily portion & review." },
-        video: "",
-        resources: []
+              video: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+      resources: [
+        {
+          label: { ar: "مصحف المدينة النبوية", en: "Quran Complex" },
+          url: "https://qurancomplex.gov.sa/"
+        }
+      ]
+
       }
     ]
   },
