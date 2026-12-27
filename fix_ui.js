@@ -701,3 +701,81 @@
   const langBtn = document.getElementById("btn-lang");
   if (langBtn) langBtn.addEventListener("click", () => setTimeout(renderAll, 60));
 })();
+(() => {
+  function enhanceContactAndCurrencyUI() {
+    const styleId = "benaa-contact-mobile-fix";
+    if (!document.getElementById(styleId)) {
+      const style = document.createElement("style");
+      style.id = styleId;
+      style.textContent = `
+        #contact-panel .contact-actions {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          margin-top: 14px;
+        }
+        #contact-panel .contact-actions .btn,
+        #contact-panel .contact-actions a {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          min-height: 46px;
+          padding: 12px 16px;
+          border-radius: 12px;
+          font-weight: 700;
+          text-decoration: none;
+          box-sizing: border-box;
+        }
+        #whatsapp-link-1 {
+          background: #15803d;
+          color: #ffffff;
+          border: 1px solid #15803d;
+        }
+        #whatsapp-link-2 {
+          background: #f8fafc;
+          color: #0f172a;
+          border: 1px solid rgba(15, 23, 42, 0.22);
+        }
+        @media (min-width: 640px) {
+          #contact-panel .contact-actions {
+            flex-direction: row;
+          }
+          #contact-panel .contact-actions .btn,
+          #contact-panel .contact-actions a {
+            flex: 1 1 0;
+            width: auto;
+          }
+        }
+        #plans-currency-bar .btn.btn-primary {
+          background: #15803d;
+          color: #ffffff;
+          border-color: #15803d;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    const bar = document.getElementById("plans-currency-bar");
+    if (bar) {
+      const desired = ["EGP", "SAR", "AED", "QAR"];
+      const activeCur = localStorage.getItem("benaa_currency_v1") || "EGP";
+      const buttons = Array.from(bar.querySelectorAll("[data-currency], [data-benaa-cur]"));
+      desired.forEach((code) => {
+        const match = buttons.find((b) => (b.dataset.currency || b.dataset.benaaCur) === code);
+        if (match) {
+          bar.appendChild(match);
+          match.classList.toggle("btn-primary", code === activeCur);
+        }
+      });
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => setTimeout(enhanceContactAndCurrencyUI, 160));
+  window.addEventListener("load", () => setTimeout(enhanceContactAndCurrencyUI, 300));
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest("#plans-currency-bar, #plans-grid, #btn-lang")) {
+      setTimeout(enhanceContactAndCurrencyUI, 90);
+    }
+  });
+})();
