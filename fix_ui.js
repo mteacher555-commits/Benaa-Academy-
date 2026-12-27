@@ -827,3 +827,65 @@
     }
   });
 })();
+(() => {
+  function injectWhatsappDarkThemeStyles() {
+    const id = "benaa-wa-dark-theme-style";
+    if (document.getElementById(id)) return;
+
+    const style = document.createElement("style");
+    style.id = id;
+    style.textContent = `
+      html[data-theme="dark"] #whatsapp-link-1,
+      body.dark #whatsapp-link-1,
+      body.dark-mode #whatsapp-link-1,
+      html.dark #whatsapp-link-1 {
+        background: #16a34a;
+        color: #ffffff;
+        border-color: #22c55e;
+        box-shadow: 0 4px 14px rgba(22, 163, 74, 0.28);
+      }
+
+      html[data-theme="dark"] #whatsapp-link-2,
+      body.dark #whatsapp-link-2,
+      body.dark-mode #whatsapp-link-2,
+      html.dark #whatsapp-link-2 {
+        background: #1e293b;
+        color: #f8fafc;
+        border-color: rgba(148, 163, 184, 0.38);
+      }
+
+      html[data-theme="dark"] #contact-panel .contact-actions a:hover,
+      body.dark #contact-panel .contact-actions a:hover,
+      body.dark-mode #contact-panel .contact-actions a:hover,
+      html.dark #contact-panel .contact-actions a:hover {
+        filter: brightness(1.08);
+      }
+
+      html[data-theme="dark"] #plans-currency-bar .btn:not(.btn-primary),
+      body.dark #plans-currency-bar .btn:not(.btn-primary),
+      body.dark-mode #plans-currency-bar .btn:not(.btn-primary),
+      html.dark #plans-currency-bar .btn:not(.btn-primary) {
+        background: #1e293b;
+        color: #e2e8f0;
+        border-color: rgba(148, 163, 184, 0.32);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme="light"]) #whatsapp-link-1 {
+          background: #16a34a;
+          color: #ffffff;
+          border-color: #22c55e;
+        }
+        html:not([data-theme="light"]) #whatsapp-link-2 {
+          background: #1e293b;
+          color: #f8fafc;
+          border-color: rgba(148, 163, 184, 0.38);
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  document.addEventListener("DOMContentLoaded", injectWhatsappDarkThemeStyles);
+  window.addEventListener("load", injectWhatsappDarkThemeStyles);
+})();
