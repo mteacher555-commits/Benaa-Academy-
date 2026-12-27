@@ -889,3 +889,176 @@
   document.addEventListener("DOMContentLoaded", injectWhatsappDarkThemeStyles);
   window.addEventListener("load", injectWhatsappDarkThemeStyles);
 })();
+(() => {
+  const COPY_CFG = {
+    walletValue: "01115848902",
+    instapayValue: "abnomer1212@instapay"
+  };
+
+  function injectCopyStyles() {
+    const id = "benaa-copy-payment-style";
+    if (document.getElementById(id)) return;
+
+    const style = document.createElement("style");
+    style.id = id;
+    style.textContent = `
+      .benaa-copy-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        margin-top: 10px;
+        border-radius: 12px;
+        border: 1px solid rgba(15, 23, 42, 0.14);
+        background: rgba(248, 250, 252, 0.9);
+      }
+      .benaa-copy-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .benaa-copy-label {
+        font-size: 0.82rem;
+        opacity: 0.78;
+      }
+      .benaa-copy-value {
+        font-weight: 700;
+        direction: ltr;
+        unicode-bidi: isolate;
+        word-break: break-all;
+      }
+      .benaa-copy-btn {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid #15803d;
+        background: #15803d;
+        color: #ffffff;
+        font-weight: 700;
+        cursor: pointer;
+        flex: 0 0 auto;
+      }
+      .benaa-copy-btn.is-copied {
+        background: #0f766e;
+        border-color: #0f766e;
+      }
+      html[data-theme="dark"] .benaa-copy-row,
+      body.dark .benaa-copy-row,
+      body.dark-mode .benaa-copy-row,
+      html.dark .benaa-copy-row {
+        background: #1e293b;
+        color: #f8fafc;
+        border-color: rgba(148, 163, 184, 0.32);
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function copyTextSafe(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } finally {
+      document.body.removeChild(ta);
+    }
+  }
+
+  function findPaymentBox(panel) {
+    return (
+      panel.querySelector("#payment-box, .payment-box, [data-payment-box]") ||
+      Array.from(panel.querySelectorAll("div, section")).find((el) => {
+        const t = el.textContent || "";
+        return (t.includes("01115848902") || t.includes("abnomer1212@instapay")) && !el.classList.contains("benaa-copy-box");
+      })
+    );
+  }
+
+  function buildCopyRow(key, labelAr, labelEn, value, isEn) {
+    const row = document.createElement("div");
+    row.className = "benaa-copy-row";
+    row.dataset.copyKey = key;
+
+    const meta = document.createElement("div");
+    meta.className = "benaa-copy-meta";
+
+    const lbl = document.createElement("span");
+    lbl.className = "benaa-copy-label";
+    lbl.textContent = isEn ? labelEn : labelAr;
+
+    const val = document.createElement("span");
+    val.className = "benaa-copy-value";
+    val.textContent = value;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "benaa-copy-btn";
+    btn.textContent = isEn ? "Copy" : "نسخ";
+
+    btn.addEventListener("click", async () => {
+      await copyTextSafe(value);
+      const nowEn = document.documentElement.lang === "en";
+      btn.textContent = nowEn ? "Copied" : "تم النسخ";
+      btn.classList.add("is-copied");
+      setTimeout(() => {
+        const laterEn = document.documentElement.lang === "en";
+        btn.textContent = laterEn ? "Copy" : "نسخ";
+        btn.classList.remove("is-copied");
+      }, 1800);
+    });
+
+    meta.appendChild(lbl);
+    meta.appendChild(val);
+    row.appendChild(meta);
+    row.appendChild(btn);
+    return row;
+  }
+
+  function attachPaymentCopyButtons() {
+    const panel = document.getElementById("contact-panel");
+    if (!panel) return;
+
+    const box = findPaymentBox(panel);
+    if (!box) return; // يبقى غير ظاهر طالما الدفع مخفيًا
+
+    injectCopyStyles();
+    const isEn = document.documentElement.lang === "en";
+
+    let container = box.querySelector(".benaa-copy-box");
+    if (!container) {
+      container = document.createElement("div");
+      container.className = "benaa-copy-box";
+      box.appendChild(container);
+    }
+
+    container.innerHTML = "";
+    container.appendChild(
+      buildCopyRow("wallet", "رقم المحفظة (فودافون / محفظة)", "Wallet Number", COPY_CFG.walletValue, isEn)
+    );
+    container.appendChild(
+      buildCopyRow("instapay", "معرّف إنستاباي", "InstaPay Handle", COPY_CFG.instapayValue, isEn)
+    );
+  }
+
+  document.addEventListener("DOMContentLoaded", () => setTimeout(attachPaymentCopyButtons, 220));
+  window.addEventListener("load", () => setTimeout(attachPaymentCopyButtons, 400));
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest("#btn-lang, #btn-theme, #plans-currency-bar, #plans-grid")) {
+      setTimeout(attachPaymentCopyButtons, 140);
+    }
+  });
+})();
