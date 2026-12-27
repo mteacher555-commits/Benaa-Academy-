@@ -75,17 +75,5 @@
   <script src="/app.js" defer></script>
   <script src="/fix_ui.js" defer></script>
   <script src="/benaa_addons.js" defer></script>
-  <script>
-window.addEventListener("error", function (e) {
-  var box = document.getElementById("dbg-err");
-  if (!box) {
-    box = document.createElement("pre");
-    box.id = "dbg-err";
-    box.style.cssText = "position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#7f1d1d;color:#fff;padding:10px;font-size:12px;max-height:40vh;overflow:auto;direction:ltr;text-align:left;";
-    document.body.appendChild(box);
-  }
-  box.textContent += (e.filename || "script") + ":" + e.lineno + " -> " + e.message + "\n";
-});
-</script>
 </body>
 </html>
