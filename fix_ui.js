@@ -892,7 +892,8 @@
 (() => {
   const COPY_CFG = {
     walletValue: "01115848902",
-    instapayValue: "abnomer1212@instapay"
+    instapayValue: "abnomer1212@instapay",
+    instapayLink: "https://ipn.eg/S/abnomer1212/instapay/5nzhiF"
   };
 
   function injectCopyStyles() {
@@ -919,6 +920,7 @@
         flex-direction: column;
         gap: 2px;
         min-width: 0;
+        flex: 1 1 180px;
       }
       .benaa-copy-label {
         font-size: 0.82rem;
@@ -1033,7 +1035,7 @@
     if (!panel) return;
 
     const box = findPaymentBox(panel);
-    if (!box) return; // يبقى غير ظاهر طالما الدفع مخفيًا
+    if (!box) return;
 
     injectCopyStyles();
     const isEn = document.documentElement.lang === "en";
@@ -1051,6 +1053,9 @@
     );
     container.appendChild(
       buildCopyRow("instapay", "معرّف إنستاباي", "InstaPay Handle", COPY_CFG.instapayValue, isEn)
+    );
+    container.appendChild(
+      buildCopyRow("instapay-link", "رابط الدفع المباشر (إنستاباي)", "InstaPay Payment Link", COPY_CFG.instapayLink, isEn)
     );
   }
 
