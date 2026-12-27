@@ -456,3 +456,59 @@
     }
   }, true);
 })();
+(function () {
+  const PLAN_KEY = "benaa_selected_plan_v1";
+
+  function getLang() {
+    return document.documentElement.lang === "en" ? "en" : "ar";
+  }
+
+  function renderPlansPanel() {
+    const grid = document.getElementById("plans-grid");
+    const titleEl = document.getElementById("plans-title");
+    const plans = Array.isArray(window.BENAA_PLANS) ? window.BENAA_PLANS : [];
+    if (!grid || !plans.length) return;
+
+    const lang = getLang();
+    const activeId = localStorage.getItem(PLAN_KEY) || "free";
+
+    if (titleEl) {
+      titleEl.textContent = lang === "en" ? "Plans & Subscriptions" : "الباقات والاشتراكات";
+    }
+
+    grid.innerHTML = plans.map((plan) => {
+      const isActive = plan.id === activeId;
+      const feats = (plan.features && plan.features[lang]) || [];
+      const btnText = isActive
+        ? (lang === "en" ? "Active Plan" : "الباقة الحالية")
+        : (lang === "en" ? "Select Plan" : "اختيار الباقة");
+
+      return `
+        <article class="card plan-card${plan.recommended ? " is-recommended" : ""}">
+          <div class="plan-badge">${(plan.badge && plan.badge[lang]) || ""}</div>
+          <h3 class="plan-name">${(plan.name && plan.name[lang]) || plan.id}</h3>
+          <div class="plan-price">${(plan.price && plan.price[lang]) || ""}</div>
+          <ul class="plan-features">
+            ${feats.map((f) => `<li>${f}</li>`).join("")}
+          </ul>
+          <button type="button" class="btn ${isActive ? "btn-primary" : ""}" data-plan-id="${plan.id}">
+            ${btnText}
+          </button>
+        </article>
+      `;
+    }).join("");
+
+    grid.querySelectorAll("[data-plan-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        localStorage.setItem(PLAN_KEY, btn.dataset.planId);
+        renderPlansPanel();
+      });
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", renderPlansPanel);
+  const langBtn = document.getElementById("btn-lang");
+  if (langBtn) {
+    langBtn.addEventListener("click", () => setTimeout(renderPlansPanel, 60));
+  }
+})();
