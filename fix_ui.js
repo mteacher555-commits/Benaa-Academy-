@@ -487,7 +487,7 @@
         <article class="card plan-card${plan.recommended ? " is-recommended" : ""}">
           <div class="plan-badge">${(plan.badge && plan.badge[lang]) || ""}</div>
           <h3 class="plan-name">${(plan.name && plan.name[lang]) || plan.id}</h3>
-          <div class="plan-price">${(plan.price && plan.price[lang]) || ""}</div>
+        <div class="plan-price" hidden></div>
           <ul class="plan-features">
             ${feats.map((f) => `<li>${f}</li>`).join("")}
           </ul>
@@ -512,3 +512,57 @@
     langBtn.addEventListener("click", () => setTimeout(renderPlansPanel, 60));
   }
 })();
+(function injectPlansStyle() {
+  if (document.getElementById("benaa-plans-style")) return;
+  const style = document.createElement("style");
+  style.id = "benaa-plans-style";
+  style.textContent = `
+    #plans-panel {
+      margin-top: 20px;
+    }
+    #plans-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 768px) {
+      #plans-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    .plan-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+    }
+    .plan-card.is-recommended {
+      border-color: #15803d;
+      box-shadow: 0 6px 20px rgba(21, 128, 61, 0.12);
+    }
+    .plan-badge {
+      font-size: 0.85rem;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+    .plan-name {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+    .plan-features {
+      margin: 0;
+      padding-inline-start: 18px;
+      display: grid;
+      gap: 6px;
+      flex: 1;
+    }
+    .plan-card .btn {
+      width: 100%;
+      margin-top: 6px;
+    }
+  `;
+  document.head.appendChild(style);
+})();
+
