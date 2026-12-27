@@ -456,43 +456,226 @@
     }
   }, true);
 })();
-(function () {
+(() => {
   const PLAN_KEY = "benaa_selected_plan_v1";
+  const CURRENCY_KEY = "benaa_currency_v1";
+  const CURRENCIES = ["EGP", "SAR", "AED", "QAR"];
 
-  function getLang() {
-    return document.documentElement.lang === "en" ? "en" : "ar";
+  const CONTACT_CFG = {
+    whatsappMain: "201115848902",
+    whatsappSecond: "201221448214",
+    walletNumber: "01115848902",
+    instapayUrl: "https://ipn.eg/S/abnomer1212/instapay/5nzhiF",
+    instapayHandle: "abnomer1212@instapay",
+    showPaymentsNow: false // اجعلها true مستقبلًا لإظهار المحفظة وإنستاباي
+  };
+
+  const PLANS = [
+    {
+      id: "free",
+      recommended: false,
+      badge: { ar: "الباقة الأساسية", en: "Starter" },
+      name: { ar: "مجاني (للجميع)", en: "Free" },
+      prices: {
+        EGP: { ar: "مجاني", en: "Free" },
+        SAR: { ar: "مجاني", en: "Free" },
+        AED: { ar: "مجاني", en: "Free" },
+        QAR: { ar: "مجاني", en: "Free" }
+      },
+      features: {
+        ar: ["الوصول للمسارات المجانية الأساسية", "اختبارات سريعة وتجميع نقاط", "خزينة مراجعة أساسية"],
+        en: ["Core free tracks", "Quick quizzes & points", "Basic review vault"]
+      }
+    },
+    {
+      id: "family",
+      recommended: true,
+      badge: { ar: "الأكثر ملاءمة للأسر", en: "Best for Families" },
+      name: { ar: "الأسرة", en: "Family" },
+      prices: {
+        EGP: { ar: "149 ج.م / شهريًا", en: "149 EGP / mo" },
+        SAR: { ar: "12 ر.س / شهريًا", en: "12 SAR / mo" },
+        AED: { ar: "12 د.إ / شهريًا", en: "12 AED / mo" },
+        QAR: { ar: "12 ر.ق / شهريًا", en: "12 QAR / mo" }
+      },
+      features: {
+        ar: ["متابعة عدة أبناء في حساب واحد", "تقارير تقدم أسبوعية لولي الأمر", "أولوية في المحتوى الجديد"],
+        en: ["Multiple kids profiles", "Weekly parent reports", "Early access to new tracks"]
+      }
+    },
+    {
+      id: "pro",
+      recommended: false,
+      badge: { ar: "للمتفوقين والمعلمين", en: "Pro & Educators" },
+      name: { ar: "المتفوق والمعلم", en: "Pro & Teacher" },
+      prices: {
+        EGP: { ar: "349 ج.م / شهريًا", en: "349 EGP / mo" },
+        SAR: { ar: "29 ر.س / شهريًا", en: "29 SAR / mo" },
+        AED: { ar: "29 د.إ / شهريًا", en: "29 AED / mo" },
+        QAR: { ar: "29 ر.ق / شهريًا", en: "29 QAR / mo" }
+      },
+      features: {
+        ar: ["بنوك أسئلة موسعة ومناهج دولية", "شهادات إنجاز قابلة للتحقق", "إدارة فصول ومجموعات طلابية"],
+        en: ["Expanded question banks", "Verifiable certificates", "Classroom & group tools"]
+      }
+    }
+  ];
+
+  const getLang = () => (document.documentElement.lang === "en" ? "en" : "ar");
+
+  const getCurrency = () => {
+    const saved = localStorage.getItem(CURRENCY_KEY);
+    return CURRENCIES.includes(saved) ? saved : "EGP";
+  };
+
+  function injectStyles() {
+    if (document.getElementById("benaa-clean-ui-style")) return;
+    const style = document.createElement("style");
+    style.id = "benaa-clean-ui-style";
+    style.textContent = `
+      #plans-panel, #contact-panel { margin-top: 20px; }
+      #plans-currency-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+      #plans-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+      @media (min-width: 768px) { #plans-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+      .plan-card { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 14px; border: 1px solid rgba(15, 23, 42, 0.12); }
+      .plan-card.is-recommended { border-color: #15803d; box-shadow: 0 6px 20px rgba(21, 128, 61, 0.12); }
+      .plan-badge { font-size: 0.85rem; font-weight: 600; opacity: 0.85; }
+      .plan-name { margin: 0; font-size: 1.2rem; }
+      .plan-price { font-size: 1.25rem; font-weight: 700; }
+      .plan-features { margin: 0; padding-inline-start: 18px; display: grid; gap: 6px; flex: 1; }
+      .plan-card .btn { width: 100%; margin-top: 6px; }
+      .contact-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    `;
+    document.head.appendChild(style);
   }
 
-  function renderPlansPanel() {
-    const grid = document.getElementById("plans-grid");
-    const titleEl = document.getElementById("plans-title");
-    const plans = Array.isArray(window.BENAA_PLANS) ? window.BENAA_PLANS : [];
-    if (!grid || !plans.length) return;
+  function ensureContactSection() {
+    const plansPanel = document.getElementById("plans-panel");
+    if (!plansPanel || !plansPanel.parentNode) return null;
 
+    let panel = document.getElementById("contact-panel");
+    if (!panel) {
+      panel = document.createElement("section");
+      panel.id = "contact-panel";
+      panel.className = "section card";
+      panel.innerHTML = `
+        <h2 id="contact-title" class="section-title"></h2>
+        <p id="contact-note"></p>
+        <div class="contact-actions">
+          <a id="whatsapp-link-1" class="btn btn-primary" target="_blank" rel="noopener noreferrer"></a>
+          <a id="whatsapp-link-2" class="btn" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+        <div id="payment-future-box" hidden style="margin-top:14px;">
+          <p id="wallet-text"></p>
+          <a id="instapay-link" class="btn" target="_blank" rel="noopener noreferrer"></a>
+          <p id="instapay-handle-text"></p>
+        </div>
+      `;
+      plansPanel.insertAdjacentElement("afterend", panel);
+    }
+    return panel;
+  }
+
+  function renderContact(activePlanName) {
+    ensureContactSection();
     const lang = getLang();
-    const activeId = localStorage.getItem(PLAN_KEY) || "free";
+    const isEn = lang === "en";
 
-    if (titleEl) {
-      titleEl.textContent = lang === "en" ? "Plans & Subscriptions" : "الباقات والاشتراكات";
+    const titleEl = document.getElementById("contact-title");
+    const noteEl = document.getElementById("contact-note");
+    const wa1 = document.getElementById("whatsapp-link-1");
+    const wa2 = document.getElementById("whatsapp-link-2");
+    const payBox = document.getElementById("payment-future-box");
+    const walletText = document.getElementById("wallet-text");
+    const instaLink = document.getElementById("instapay-link");
+    const instaHandleText = document.getElementById("instapay-handle-text");
+
+    if (titleEl) titleEl.textContent = isEn ? "Contact & Subscriptions" : "التواصل والاشتراكات";
+    if (noteEl) {
+      noteEl.textContent = isEn
+        ? "Reach out on WhatsApp for inquiries or plan activation."
+        : "يمكنك التواصل عبر واتساب للاستفسار أو تأكيد تفعيل الباقة.";
     }
 
-    grid.innerHTML = plans.map((plan) => {
-      const isActive = plan.id === activeId;
-      const feats = (plan.features && plan.features[lang]) || [];
-      const btnText = isActive
-        ? (lang === "en" ? "Active Plan" : "الباقة الحالية")
-        : (lang === "en" ? "Select Plan" : "اختيار الباقة");
+    const msgText = isEn
+      ? `Hello, I'm interested in Benaa Academy (Selected plan: ${activePlanName}).`
+      : `مرحبًا، أرغب في التواصل بخصوص أكاديمية بناء (الباقة المختارة: ${activePlanName}).`;
+    const encoded = encodeURIComponent(msgText);
+
+    if (wa1) {
+      wa1.href = `https://wa.me/${CONTACT_CFG.whatsappMain}?text=${encoded}`;
+      wa1.textContent = isEn ? "WhatsApp (Main)" : "واتساب (الأساسي)";
+    }
+    if (wa2) {
+      wa2.href = `https://wa.me/${CONTACT_CFG.whatsappSecond}?text=${encoded}`;
+      wa2.textContent = isEn ? "WhatsApp (Support)" : "واتساب (إضافي)";
+    }
+
+    if (payBox) {
+      payBox.hidden = !CONTACT_CFG.showPaymentsNow;
+      if (CONTACT_CFG.showPaymentsNow) {
+        if (walletText) walletText.textContent = isEn ? `E-Wallet: ${CONTACT_CFG.walletNumber}` : `المحفظة الإلكترونية: ${CONTACT_CFG.walletNumber}`;
+        if (instaLink) {
+          instaLink.href = CONTACT_CFG.instapayUrl;
+          instaLink.textContent = isEn ? "Pay via InstaPay" : "الدفع عبر إنستاباي";
+        }
+        if (instaHandleText) instaHandleText.textContent = `InstaPay: ${CONTACT_CFG.instapayHandle}`;
+      }
+    }
+  }
+
+  function renderCurrencyBar(panel, currentCurrency) {
+    if (!panel) return;
+    let bar = document.getElementById("plans-currency-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "plans-currency-bar";
+      const titleEl = document.getElementById("plans-title");
+      if (titleEl && titleEl.nextSibling) panel.insertBefore(bar, titleEl.nextSibling);
+      else panel.prepend(bar);
+    }
+
+    bar.innerHTML = CURRENCIES.map((code) => {
+      const active = code === currentCurrency;
+      return `<button type="button" class="btn ${active ? "btn-primary" : ""}" data-currency="${code}">${code}</button>`;
+    }).join("");
+
+    bar.querySelectorAll("[data-currency]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        localStorage.setItem(CURRENCY_KEY, btn.dataset.currency);
+        renderAll();
+      });
+    });
+  }
+
+  function renderPlans() {
+    const panel = document.getElementById("plans-panel");
+    const grid = document.getElementById("plans-grid");
+    const titleEl = document.getElementById("plans-title");
+    if (!panel || !grid) return PLANS[0].name.ar;
+
+    const lang = getLang();
+    const currency = getCurrency();
+    const activeId = localStorage.getItem(PLAN_KEY) || "free";
+    const activePlan = PLANS.find((p) => p.id === activeId) || PLANS[0];
+
+    renderCurrencyBar(panel, currency);
+    if (titleEl) titleEl.textContent = lang === "en" ? "Plans & Subscriptions" : "الباقات والاشتراكات";
+
+    grid.innerHTML = PLANS.map((plan) => {
+      const isActive = plan.id === activePlan.id;
+      const feats = plan.features[lang] || plan.features.ar;
+      const priceObj = (plan.prices && plan.prices[currency]) || plan.prices.EGP;
+      const priceText = priceObj[lang] || priceObj.ar;
 
       return `
         <article class="card plan-card${plan.recommended ? " is-recommended" : ""}">
-          <div class="plan-badge">${(plan.badge && plan.badge[lang]) || ""}</div>
-          <h3 class="plan-name">${(plan.name && plan.name[lang]) || plan.id}</h3>
-        <div class="plan-price" hidden></div>
-          <ul class="plan-features">
-            ${feats.map((f) => `<li>${f}</li>`).join("")}
-          </ul>
+          <div class="plan-badge">${plan.badge[lang] || plan.badge.ar}</div>
+          <h3 class="plan-name">${plan.name[lang] || plan.name.ar}</h3>
+          <div class="plan-price"><bdi>${priceText}</bdi></div>
+          <ul class="plan-features">${feats.map((f) => `<li>${f}</li>`).join("")}</ul>
           <button type="button" class="btn ${isActive ? "btn-primary" : ""}" data-plan-id="${plan.id}">
-            ${btnText}
+            ${isActive ? (lang === "en" ? "Active Plan" : "الباقة الحالية") : (lang === "en" ? "Select Plan" : "اختيار الباقة")}
           </button>
         </article>
       `;
@@ -501,68 +684,20 @@
     grid.querySelectorAll("[data-plan-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
         localStorage.setItem(PLAN_KEY, btn.dataset.planId);
-        renderPlansPanel();
+        renderAll();
       });
     });
+
+    return activePlan.name[lang] || activePlan.name.ar;
   }
 
-  document.addEventListener("DOMContentLoaded", renderPlansPanel);
+  function renderAll() {
+    injectStyles();
+    const activePlanName = renderPlans();
+    renderContact(activePlanName);
+  }
+
+  document.addEventListener("DOMContentLoaded", renderAll);
   const langBtn = document.getElementById("btn-lang");
-  if (langBtn) {
-    langBtn.addEventListener("click", () => setTimeout(renderPlansPanel, 60));
-  }
+  if (langBtn) langBtn.addEventListener("click", () => setTimeout(renderAll, 60));
 })();
-(function injectPlansStyle() {
-  if (document.getElementById("benaa-plans-style")) return;
-  const style = document.createElement("style");
-  style.id = "benaa-plans-style";
-  style.textContent = `
-    #plans-panel {
-      margin-top: 20px;
-    }
-    #plans-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-    }
-    @media (min-width: 768px) {
-      #plans-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-    }
-    .plan-card {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 18px;
-      border-radius: 14px;
-      border: 1px solid rgba(15, 23, 42, 0.12);
-    }
-    .plan-card.is-recommended {
-      border-color: #15803d;
-      box-shadow: 0 6px 20px rgba(21, 128, 61, 0.12);
-    }
-    .plan-badge {
-      font-size: 0.85rem;
-      font-weight: 600;
-      opacity: 0.85;
-    }
-    .plan-name {
-      margin: 0;
-      font-size: 1.2rem;
-    }
-    .plan-features {
-      margin: 0;
-      padding-inline-start: 18px;
-      display: grid;
-      gap: 6px;
-      flex: 1;
-    }
-    .plan-card .btn {
-      width: 100%;
-      margin-top: 6px;
-    }
-  `;
-  document.head.appendChild(style);
-})();
-
