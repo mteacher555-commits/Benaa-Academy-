@@ -1067,3 +1067,501 @@
     }
   });
 })();
+(() => {
+  const STORE_ITEMS = [
+    {
+      id: "summary-pack",
+      category: "notes",
+      catAr: "مذكرات",
+      catEn: "Notes",
+      titleAr: "مذكرة ملخصات المسارات الأساسية",
+      titleEn: "Core Tracks Summary Notes",
+      tagAr: "PDF • مراجعة سريعة",
+      tagEn: "PDF • Quick Revision",
+      prices: { EGP: 49, SAR: 5, AED: 5, QAR: 5 }
+    },
+    {
+      id: "question-bank",
+      category: "curricula",
+      catAr: "مناهج",
+      catEn: "Curricula",
+      titleAr: "بنك الأسئلة والاختبارات المحلولة",
+      titleEn: "Solved Question Bank",
+      tagAr: "مناهج + نماذج",
+      tagEn: "Curricula + Models",
+      prices: { EGP: 79, SAR: 8, AED: 8, QAR: 8 }
+    },
+    {
+      id: "teacher-kit",
+      category: "kits",
+      catAr: "حقائب",
+      catEn: "Kits",
+      titleAr: "حقيبة المعلم والأسرة الشاملة",
+      titleEn: "Teacher & Family Complete Kit",
+      tagAr: "مذكرات + خطط متابعة",
+      tagEn: "Notes + Study Planners",
+      prices: { EGP: 129, SAR: 11, AED: 11, QAR: 11 }
+    }
+  ];
+
+  const CURRENCY_LABELS = {
+    EGP: { ar: "ج.م", en: "EGP" },
+    SAR: { ar: "ر.س", en: "SAR" },
+    AED: { ar: "د.إ", en: "AED" },
+    QAR: { ar: "ر.ق", en: "QAR" }
+  };
+
+  const MONTHLY_KEY = "benaa_monthly_contest_v2";
+  const PREFS_KEY = "benaa_contest_store_prefs_v1";
+  const DAILY_CAP = 120;
+
+  function getMonthKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${d.getMonth() + 1}`;
+  }
+
+  function getDayKey() {
+    const d = new Date();
+    return `${getMonthKey()}-${d.getDate()}`;
+  }
+
+  function getCurrency() {
+    const cur = localStorage.getItem("benaa_currency_v1") || "EGP";
+    return CURRENCY_LABELS[cur] ? cur : "EGP";
+  }
+
+  function loadPrefs() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+      return {
+        filter: raw.filter || "all",
+        hideBoard: Boolean(raw.hideBoard),
+        memberDiscount: Boolean(raw.memberDiscount)
+      };
+    } catch {
+      return { filter: "all", hideBoard: false, memberDiscount: false };
+    }
+  }
+
+  function savePrefs(prefs) {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  }
+
+  function loadContest() {
+    const month = getMonthKey();
+    const day = getDayKey();
+    try {
+      const raw = JSON.parse(localStorage.getItem(MONTHLY_KEY) || "{}");
+      if (raw.month !== month) {
+        return { month, points: 50, streak: 1, activeDays: 1, lastDay: day, todayEarned: 0 };
+      }
+      return {
+        month,
+        points: Number(raw.points ?? 50),
+        streak: Number(raw.streak ?? 1),
+        activeDays: Number(raw.activeDays ?? 1),
+        lastDay: raw.lastDay || day,
+        todayEarned: raw.lastDay === day ? Number(raw.todayEarned ?? 0) : 0
+      };
+    } catch {
+      return { month, points: 50, streak: 1, activeDays: 1, lastDay: day, todayEarned: 0 };
+    }
+  }
+
+  function saveContest(data) {
+    localStorage.setItem(MONTHLY_KEY, JSON.stringify(data));
+  }
+
+  function formatPrice(amount, cur, isEn, discount) {
+    const finalVal = discount ? Math.max(1, Math.round(amount * 0.8)) : amount;
+    const unit = isEn ? CURRENCY_LABELS[cur].en : CURRENCY_LABELS[cur].ar;
+    return `${finalVal} ${unit}`;
+  }
+
+  function injectStyles() {
+    const id = "benaa-contest-store-v2-style";
+    if (document.getElementById(id)) return;
+
+    const style = document.createElement("style");
+    style.id = id;
+    style.textContent = `
+      #benaa-monthly-contest,
+      #benaa-materials-store {
+        margin-top: 18px;
+        padding: 18px;
+        border-radius: 16px;
+        border: 1px solid rgba(15, 23, 42, 0.14);
+        background: #ffffff;
+      }
+      .benaa-sec-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .benaa-pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 10px 0 12px;
+      }
+      .benaa-pill {
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(21, 128, 61, 0.35);
+        background: transparent;
+        color: #15803d;
+        font-weight: 700;
+        font-size: 0.85rem;
+        cursor: pointer;
+      }
+      .benaa-pill.is-active {
+        background: #15803d;
+        color: #ffffff;
+      }
+      .benaa-sec-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+      }
+      .benaa-card-box {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px;
+        border-radius: 14px;
+        border: 1px solid rgba(21, 128, 61, 0.22);
+        background: rgba(21, 128, 61, 0.04);
+      }
+      .benaa-badge {
+        display: inline-block;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: rgba(21, 128, 61, 0.14);
+        color: #15803d;
+        width: fit-content;
+      }
+      .benaa-board {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .benaa-board-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(15, 23, 42, 0.12);
+      }
+      .benaa-price {
+        font-size: 1.05rem;
+        font-weight: 800;
+      }
+      .benaa-action-row {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      @media (min-width: 640px) {
+        .benaa-action-row {
+          flex-direction: row;
+        }
+      }
+      .benaa-btn {
+        min-height: 42px;
+        padding: 9px 14px;
+        border-radius: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        border: 1px solid #15803d;
+        background: #15803d;
+        color: #ffffff;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+      .benaa-btn.ghost {
+        background: transparent;
+        color: #15803d;
+      }
+      html[data-theme="dark"] #benaa-monthly-contest,
+      html[data-theme="dark"] #benaa-materials-store,
+      body.dark #benaa-monthly-contest,
+      body.dark #benaa-materials-store,
+      body.dark-mode #benaa-monthly-contest,
+      body.dark-mode #benaa-materials-store,
+      html.dark #benaa-monthly-contest,
+      html.dark #benaa-materials-store {
+        background: #0f172a;
+        color: #f8fafc;
+        border-color: rgba(148, 163, 184, 0.28);
+      }
+      html[data-theme="dark"] .benaa-card-box,
+      html[data-theme="dark"] .benaa-board-row,
+      body.dark .benaa-card-box,
+      body.dark .benaa-board-row,
+      body.dark-mode .benaa-card-box,
+      body.dark-mode .benaa-board-row,
+      html.dark .benaa-card-box,
+      html.dark .benaa-board-row {
+        background: #1e293b;
+        border-color: rgba(148, 163, 184, 0.25);
+      }
+      html[data-theme="dark"] .benaa-badge,
+      html[data-theme="dark"] .benaa-pill,
+      body.dark .benaa-badge,
+      body.dark .benaa-pill,
+      body.dark-mode .benaa-badge,
+      body.dark-mode .benaa-pill,
+      html.dark .benaa-badge,
+      html.dark .benaa-pill {
+        background: rgba(74, 222, 128, 0.14);
+        color: #4ade80;
+        border-color: rgba(74, 222, 128, 0.4);
+      }
+      html[data-theme="dark"] .benaa-pill.is-active,
+      body.dark .benaa-pill.is-active,
+      body.dark-mode .benaa-pill.is-active,
+      html.dark .benaa-pill.is-active {
+        background: #16a34a;
+        color: #ffffff;
+      }
+      html[data-theme="dark"] .benaa-btn.ghost,
+      body.dark .benaa-btn.ghost,
+      body.dark-mode .benaa-btn.ghost,
+      html.dark .benaa-btn.ghost {
+        color: #4ade80;
+        border-color: #4ade80;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function renderSections() {
+    const anchor = document.getElementById("contact-panel") || document.getElementById("plans-panel");
+    if (!anchor) return;
+
+    injectStyles();
+    const isEn = document.documentElement.lang === "en";
+    const cur = getCurrency();
+    const contest = loadContest();
+    const prefs = loadPrefs();
+
+    const oldContest = document.getElementById("contest-panel");
+    if (oldContest) oldContest.remove();
+
+    let contestEl = document.getElementById("benaa-monthly-contest");
+    if (!contestEl) {
+      contestEl = document.createElement("section");
+      contestEl.id = "benaa-monthly-contest";
+      anchor.insertAdjacentElement("afterend", contestEl);
+    }
+
+    const raffleEligible = contest.activeDays >= 15;
+    const leaders = [
+      { name: isEn ? "Ahmed Mahmoud" : "أحمد محمود", pts: 480, tag: isEn ? "Mastery" : "إتقان" },
+      { name: isEn ? "Mariam Hassan" : "مريم حسن", pts: 410, tag: isEn ? "Streak" : "مواظبة" },
+      { name: isEn ? "Your Progress" : "تقدّمك الحالي", pts: contest.points, tag: `${contest.activeDays}d` }
+    ].sort((a, b) => b.pts - a.pts);
+
+    const waContest = encodeURIComponent(
+      isEn
+        ? `Hello Benaa Academy, monthly contest entry: ${contest.points} pts, ${contest.activeDays} active days, ${contest.streak}d streak.`
+        : `مرحبًا أكاديمية بناء، مشاركة المسابقة الشهرية: ${contest.points} نقطة، ${contest.activeDays} أيام نشاط، سلسلة ${contest.streak} أيام.`
+    );
+
+    contestEl.innerHTML = `
+      <div class="benaa-sec-head">
+        <div>
+          <h3 style="margin:0;">${isEn ? "Monthly Contest & Mixed Rewards" : "المسابقة الشهرية والجوائز المتنوعة"}</h3>
+          <div style="font-size:0.9rem;opacity:0.82;">
+            ${
+              isEn
+                ? `Raffle eligibility (15+ days): ${raffleEligible ? "Unlocked" : `${15 - contest.activeDays}d left`}`
+                : `أهلية سحب المواظبين (15+ يومًا): ${raffleEligible ? "مؤهل" : `متبقي ${15 - contest.activeDays} أيام`}`
+            }
+          </div>
+        </div>
+        <strong>${isEn ? `${contest.points} pts • ${contest.streak}d streak` : `${contest.points} نقطة • ${contest.streak} أيام`}</strong>
+      </div>
+      <div class="benaa-sec-grid">
+        <div class="benaa-card-box">
+          <span class="benaa-badge">${isEn ? "1st — Mastery" : "المركز الأول — إتقان"}</span>
+          <strong>${isEn ? "Free Month + Notes Voucher" : "شهر مجاني + قسيمة مذكرات"}</strong>
+          <span style="font-size:0.88rem;opacity:0.85;">${isEn ? "Top points + verified certificate" : "أعلى نقاط شهرية + شهادة إنجاز"}</span>
+        </div>
+        <div class="benaa-card-box">
+          <span class="benaa-badge">${isEn ? "2nd — Consistency" : "المركز الثاني — مواظبة"}</span>
+          <strong>${isEn ? "50% Renewal + PDF Note" : "خصم 50% + مذكرة PDF"}</strong>
+          <span style="font-size:0.88rem;opacity:0.85;">${isEn ? "Streak champion + badge" : "أطول استمرارية + وسام تقدير"}</span>
+        </div>
+        <div class="benaa-card-box">
+          <span class="benaa-badge">${isEn ? "Fair Raffle" : "سحب عادل"}</span>
+          <strong>${isEn ? "Curated Gift / Store Credit" : "هدية موسمية أو رصيد متجر"}</strong>
+          <span style="font-size:0.88rem;opacity:0.85;">${isEn ? "For 15+ active days" : "لمن يحقق 15 يوم نشاط فأكثر"}</span>
+        </div>
+      </div>
+      ${
+        prefs.hideBoard
+          ? ""
+          : `<div class="benaa-board">${leaders
+              .map(
+                (row, i) => `
+              <div class="benaa-board-row">
+                <span><strong>#${i + 1}</strong> ${row.name} <small style="opacity:0.75;">(${row.tag})</small></span>
+                <strong>${row.pts} ${isEn ? "pts" : "نقطة"}</strong>
+              </div>`
+              )
+              .join("")}</div>`
+      }
+      <div class="benaa-action-row">
+        <button type="button" class="benaa-btn" id="benaa-monthly-claim">
+          ${isEn ? `Log Today (+25, cap ${DAILY_CAP}/d)` : `تسجيل نشاط اليوم (+25، حد ${DAILY_CAP}/يوم)`}
+        </button>
+        <button type="button" class="benaa-btn ghost" id="benaa-toggle-board">
+          ${prefs.hideBoard ? (isEn ? "Show Leaderboard" : "إظهار المتصدرين") : isEn ? "Hide Leaderboard" : "إخفاء المتصدرين"}
+        </button>
+        <a class="benaa-btn ghost" target="_blank" rel="noopener" href="https://wa.me/201115848902?text=${waContest}">
+          ${isEn ? "Submit Score" : "إرسال النتيجة"}
+        </a>
+      </div>
+    `;
+
+    let storeEl = document.getElementById("benaa-materials-store");
+    if (!storeEl) {
+      storeEl = document.createElement("section");
+      storeEl.id = "benaa-materials-store";
+      contestEl.insertAdjacentElement("afterend", storeEl);
+    }
+
+    const filteredItems =
+      prefs.filter === "all" ? STORE_ITEMS : STORE_ITEMS.filter((item) => item.category === prefs.filter);
+
+    const filters = [
+      { id: "all", ar: "الكل", en: "All" },
+      { id: "notes", ar: "مذكرات", en: "Notes" },
+      { id: "curricula", ar: "مناهج", en: "Curricula" },
+      { id: "kits", ar: "حقائب", en: "Kits" }
+    ];
+
+    storeEl.innerHTML = `
+      <div class="benaa-sec-head">
+        <div>
+          <h3 style="margin:0;">${isEn ? "Notes & Curricula Store" : "متجر المذكرات والمناهج"}</h3>
+          <div style="font-size:0.9rem;opacity:0.82;">
+            ${isEn ? "Direct WhatsApp ordering with active currency" : "طلب مباشر عبر واتساب بالعملة المحددة"}
+          </div>
+        </div>
+        <button type="button" class="benaa-pill ${prefs.memberDiscount ? "is-active" : ""}" id="benaa-member-discount">
+          ${isEn ? "Family/Teacher 20% off" : "خصم الأسرة/المعلم 20%"}
+        </button>
+      </div>
+      <div class="benaa-pill-row">
+        ${filters
+          .map(
+            (f) =>
+              `<button type="button" class="benaa-pill ${prefs.filter === f.id ? "is-active" : ""}" data-store-filter="${f.id}">${
+                isEn ? f.en : f.ar
+              }</button>`
+          )
+          .join("")}
+      </div>
+      <div class="benaa-sec-grid">
+        ${filteredItems
+          .map((item) => {
+            const title = isEn ? item.titleEn : item.titleAr;
+            const tag = isEn ? item.tagEn : item.tagAr;
+            const priceLabel = formatPrice(item.prices[cur], cur, isEn, prefs.memberDiscount);
+            const msg = encodeURIComponent(
+              isEn
+                ? `Hello Benaa Academy, order request: ${title} (${priceLabel})${prefs.memberDiscount ? " [Family/Teacher 20%]" : ""}.`
+                : `مرحبًا أكاديمية بناء، طلب مادة: ${title} (${priceLabel})${prefs.memberDiscount ? " [خصم الأسرة/المعلم 20%]" : ""}.`
+            );
+            return `
+              <div class="benaa-card-box">
+                <span class="benaa-badge">${tag}</span>
+                <strong>${title}</strong>
+                <div class="benaa-price">${priceLabel}</div>
+                <a class="benaa-btn" target="_blank" rel="noopener" href="https://wa.me/201115848902?text=${msg}">
+                  ${isEn ? "Order via WhatsApp" : "طلب عبر واتساب"}
+                </a>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+
+    const claimBtn = document.getElementById("benaa-monthly-claim");
+    if (claimBtn) {
+      claimBtn.addEventListener("click", () => {
+        const current = loadContest();
+        const today = getDayKey();
+        if (current.lastDay !== today) {
+          current.streak += 1;
+          current.activeDays += 1;
+          current.lastDay = today;
+          current.todayEarned = 0;
+        }
+        const gain = Math.min(25, Math.max(0, DAILY_CAP - current.todayEarned));
+        if (gain <= 0) {
+          claimBtn.textContent = isEn ? "Daily cap reached" : "وصلت للحد اليومي";
+          return;
+        }
+        current.points += gain;
+        current.todayEarned += gain;
+        saveContest(current);
+        renderSections();
+      });
+    }
+
+    const boardBtn = document.getElementById("benaa-toggle-board");
+    if (boardBtn) {
+      boardBtn.addEventListener("click", () => {
+        const next = loadPrefs();
+        next.hideBoard = !next.hideBoard;
+        savePrefs(next);
+        renderSections();
+      });
+    }
+
+    const discountBtn = document.getElementById("benaa-member-discount");
+    if (discountBtn) {
+      discountBtn.addEventListener("click", () => {
+        const next = loadPrefs();
+        next.memberDiscount = !next.memberDiscount;
+        savePrefs(next);
+        renderSections();
+      });
+    }
+
+    storeEl.querySelectorAll("[data-store-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const next = loadPrefs();
+        next.filter = btn.getAttribute("data-store-filter") || "all";
+        savePrefs(next);
+        renderSections();
+      });
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => setTimeout(renderSections, 260));
+  window.addEventListener("load", () => setTimeout(renderSections, 450));
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest("#btn-lang, #btn-theme, #plans-currency-bar")) {
+      setTimeout(renderSections, 150);
+    }
+  });
+})();
