@@ -2,6 +2,10 @@
   "use strict";
 
   const KEY = "benaa_en_course_v1";
+  const POINTS_KEY = "benaa_en_points_v1";
+  const LESSON_POINTS = 10;
+  const TEST_BONUS_POINTS = 20;
+
   const FALLBACK_DATA = {
     levels: ["A1", "A2", "B1", "B2"],
     questions: [
@@ -98,6 +102,56 @@
 
   const saveState = (st) => {
     try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {}
+  };
+
+  const loadPoints = () => {
+    try {
+      return Object.assign(
+        { total: 0, awardedLessons: [], testBonusAwarded: false },
+        JSON.parse(localStorage.getItem(POINTS_KEY) || "{}")
+      );
+    } catch {
+      return { total: 0, awardedLessons: [], testBonusAwarded: false };
+    }
+  };
+
+  const syncPointsBridge = (pts) => {
+    window.BENAA_EN_POINTS = pts;
+    try {
+      window.dispatchEvent(new CustomEvent("benaa:en-points", { detail: pts }));
+    } catch {}
+  };
+
+  const awardLessonPoints = (lessonId) => {
+    const pts = loadPoints();
+    if (!lessonId || pts.awardedLessons.includes(lessonId)) {
+      syncPointsBridge(pts);
+      return pts;
+    }
+    const next = {
+      ...pts,
+      total: pts.total + LESSON_POINTS,
+      awardedLessons: [...pts.awardedLessons, lessonId]
+    };
+    try { localStorage.setItem(POINTS_KEY, JSON.stringify(next)); } catch {}
+    syncPointsBridge(next);
+    return next;
+  };
+
+  const awardTestBonus = () => {
+    const pts = loadPoints();
+    if (pts.testBonusAwarded) {
+      syncPointsBridge(pts);
+      return pts;
+    }
+    const next = {
+      ...pts,
+      total: pts.total + TEST_BONUS_POINTS,
+      testBonusAwarded: true
+    };
+    try { localStorage.setItem(POINTS_KEY, JSON.stringify(next)); } catch {}
+    syncPointsBridge(next);
+    return next;
   };
 
   const setSpeakingUi = (speaking) => {
@@ -305,245 +359,8 @@
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
 
-    recognition.onstart = () => {
-      isListening = true;
-      setSpeakingUi(false);
-      render();
-    };
+    recognition.onstart = () => { isListening = true; setSpeakingUi(false); render(); };
     recognition.onresult = (event) => {
       const spoken = event.results?.[0]?.[0]?.transcript || "";
       draftInput = spoken;
-      const result = evaluateSpeech(spoken, targetText);
-      lastCorrection = result;
-      chatHistory.push({ role: "user", text: spoken });
-      chatHistory.push({
-        role: "bot",
-        text: `${en ? "Correction" : "التصحيح"} (${result.score}%): "${result.corrected}" — ${en ? result.noteEn : result.noteAr}`
-      });
-      speak(result.corrected, { lang: "en-US", pitch: 0.9 });
-    };
-    recognition.onerror = () => { isListening = false; render(); };
-    recognition.onend = () => { isListening = false; render(); };
-    recognition.start();
-  };
-
-  const render = () => {
-    injectStyle();
-    let box = document.getElementById("benaa-en-bot");
-    if (!box) {
-      box = document.createElement("section");
-      box.id = "benaa-en-bot";
-      (document.querySelector("main") || document.body).appendChild(box);
-    }
-
-    const en = detectEnglish();
-    box.setAttribute("dir", en ? "ltr" : "rtl");
-
-    const st = loadState();
-    const safeIdx = Math.min(Math.max(0, st.lessonIdx), LESSONS.length - 1);
-    const current = LESSONS[safeIdx];
-    const visibleLessons = st.levelFilter === "ALL" ? LESSONS : LESSONS.filter((l) => l.level === st.levelFilter);
-
-    const navHtml = `
-      ${avatarSvg(en)}
-      <div class="beb-row">
-        <strong>${en ? "Benaa English Academy" : "أكاديمية بناء — منهج الإنجليزية"}</strong>
-        <div class="beb-row">
-          <button type="button" class="beb-btn ${st.tab === "lessons" ? "" : "sec"}" data-tab="lessons">${en ? "Lessons" : "الدروس"}</button>
-          <button type="button" class="beb-btn ${st.tab === "dialogue" ? "" : "sec"}" data-tab="dialogue">${en ? "Speak & Fix" : "محادثة وتصحيح"}</button>
-          <button type="button" class="beb-btn ${st.tab === "test" ? "" : "sec"}" data-tab="test">${en ? "Placement Test" : "تحديد المستوى"}</button>
-          <button type="button" class="beb-btn sec" id="beb-stop">${en ? "Stop Audio" : "إيقاف الصوت"}</button>
-        </div>
-      </div>
-      <div class="beb-row">
-        <span>${en ? "Level" : "المستوى"}: <strong>${st.level}</strong> • ${en ? "Completed" : "المكتمل"}: <strong>${st.completed.length}/${LESSONS.length}</strong></span>
-        <div class="beb-row">
-          <button type="button" class="beb-btn ${st.levelFilter === "ALL" ? "" : "sec"}" data-filter="ALL">${en ? "All" : "الكل"}</button>
-          ${LEVELS.map((lvl) => `<button type="button" class="beb-btn ${st.levelFilter === lvl ? "" : "sec"}" data-filter="${lvl}">${lvl}</button>`).join("")}
-        </div>
-      </div>
-      ${st.tab === "lessons" ? `
-        <div class="beb-row" style="justify-content:flex-start;">
-          ${visibleLessons.map((l) => {
-            const realIdx = LESSONS.findIndex((x) => x.id === l.id);
-            return `<button type="button" class="beb-btn ${realIdx === safeIdx ? "" : "sec"}" data-pick="${realIdx}">${l.level}: ${en ? l.titleEn : l.titleAr}</button>`;
-          }).join("")}
-        </div>
-      ` : ""}
-    `;
-
-    if (st.tab === "dialogue") {
-      const dIdx = Math.min(Math.max(0, st.dialogueIdx || 0), DIALOGUES.length - 1);
-      const dlg = DIALOGUES[dIdx];
-      box.innerHTML = `
-        ${navHtml}
-        <div class="beb-box">
-          <div class="beb-row">
-            <strong>${en ? "Target Sentence" : "الجملة المطلوبة"} (${dlg.level})</strong>
-            <div class="beb-row">
-              <button type="button" class="beb-btn sec" data-say="${encodeURIComponent(dlg.target)}">🔊 ${en ? "Listen" : "استمع"}</button>
-              <button type="button" class="beb-btn sec" id="beb-dlg-next">${en ? "Next Phrase" : "عبارة تالية"}</button>
-            </div>
-          </div>
-          <div dir="ltr"><strong>${dlg.target}</strong></div>
-          <small>${dlg.ar}</small>
-          <div class="beb-row">
-            <label class="beb-btn sec" style="cursor:pointer;">
-              📎 ${en ? "Attach Audio / TXT" : "إرفاق ملف صوتي أو نصي"}
-              <input type="file" id="beb-file" accept="audio/*,.txt" style="display:none;">
-            </label>
-            ${attachedFile ? `<small>${attachedFile.name}</small>` : ""}
-          </div>
-          <input type="text" class="beb-input" id="beb-speech-input" dir="ltr" value="${draftInput.replace(/"/g, "&quot;")}" placeholder="${en ? "Type or speak your sentence..." : "اكتب جملتك أو تحدث بالميكروفون..."}" />
-          <div class="beb-row">
-            <button type="button" class="beb-btn ${isListening ? "warn" : "sec"}" id="beb-mic">${isListening ? (en ? "Stop Mic" : "إيقاف الميكروفون") : (en ? "Speak (Mic)" : "تحدث بالميكروفون")}</button>
-            <button type="button" class="beb-btn" id="beb-check">${en ? "Check & Fix" : "تصحيح الروبوت"}</button>
-          </div>
-          ${lastCorrection ? `
-            <div class="beb-box">
-              <div><strong>${en ? "Match" : "التطابق"}: ${lastCorrection.score}%</strong></div>
-              <div dir="ltr">${en ? "Corrected" : "التصحيح"}: <strong>${lastCorrection.corrected}</strong></div>
-              <small>${en ? lastCorrection.noteEn : lastCorrection.noteAr}</small>
-            </div>
-          ` : ""}
-          ${chatHistory.length ? `
-            <div class="beb-chat">
-              ${chatHistory.slice(-6).map((m) => `<div class="beb-msg ${m.role === "bot" ? "bot" : ""}"><strong>${m.role === "bot" ? (en ? "Mr. Benaa" : "الأستاذ بناء") : (en ? "You" : "أنت")}:</strong> <span dir="ltr">${m.text}</span></div>`).join("")}
-            </div>
-          ` : ""}
-        </div>
-      `;
-
-      box.querySelector("#beb-speech-input")?.addEventListener("input", (e) => { draftInput = e.target.value; });
-      box.querySelector("#beb-mic")?.addEventListener("click", () => startVoiceRecognition(dlg.target, en));
-      box.querySelector("#beb-check")?.addEventListener("click", () => {
-        const val = (box.querySelector("#beb-speech-input")?.value || "").trim();
-        draftInput = val;
-        if (!val) return;
-        const result = evaluateSpeech(val, dlg.target);
-        lastCorrection = result;
-        chatHistory.push({ role: "user", text: val });
-        chatHistory.push({ role: "bot", text: `${en ? "Correction" : "التصحيح"} (${result.score}%): "${result.corrected}" — ${en ? result.noteEn : result.noteAr}` });
-        speak(result.corrected, { lang: "en-US", pitch: 0.9 });
-        render();
-      });
-      box.querySelector("#beb-dlg-next")?.addEventListener("click", () => {
-        stopAudio(); lastCorrection = null; draftInput = "";
-        saveState({ ...st, dialogueIdx: (dIdx + 1) % DIALOGUES.length });
-        render();
-      });
-      box.querySelector("#beb-file")?.addEventListener("change", (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        if (attachedFile?.audioUrl) URL.revokeObjectURL(attachedFile.audioUrl);
-        if (file.type.startsWith("audio/") || /\.(mp3|wav|ogg|m4a)$/i.test(file.name)) {
-          const url = URL.createObjectURL(file);
-          attachedFile = { name: file.name, audioUrl: url };
-          speak("", { audioUrl: url });
-          render();
-        } else {
-          const reader = new FileReader();
-          reader.onload = () => {
-            const txt = String(reader.result || "").slice(0, 600);
-            attachedFile = { name: file.name, audioUrl: "" };
-            draftInput = txt.split(/\r?\n/)[0] || draftInput;
-            render();
-          };
-          reader.readAsText(file);
-        }
-      });
-    } else if (st.tab === "test") {
-      if (st.testDone) {
-        const lvl = scoreToLevel(st.testScore);
-        const idx = Math.max(0, LESSONS.findIndex((l) => l.level === lvl));
-        box.innerHTML = `
-          ${navHtml}
-          <div class="beb-box">
-            <strong>${en ? "Result" : "النتيجة"}: ${st.testScore} / ${QUESTIONS.length} (${lvl})</strong>
-            <div class="beb-row">
-              <button type="button" class="beb-btn" id="beb-go-lesson">${en ? "Start Recommended Lesson" : "ابدأ الدرس المناسب"}</button>
-              <button type="button" class="beb-btn sec" id="beb-retry">${en ? "Retake Test" : "إعادة الاختبار"}</button>
-            </div>
-          </div>
-        `;
-        box.querySelector("#beb-go-lesson")?.addEventListener("click", () => { stopAudio(); saveState({ ...st, tab: "lessons", levelFilter: lvl, level: lvl, lessonIdx: idx, quizFeedback: "" }); render(); });
-        box.querySelector("#beb-retry")?.addEventListener("click", () => { stopAudio(); saveState({ ...st, testIdx: 0, testScore: 0, testDone: false }); render(); });
-      } else {
-        const q = QUESTIONS[st.testIdx] || QUESTIONS[0];
-        box.innerHTML = `
-          ${navHtml}
-          <div class="beb-box">
-            <span>${st.testIdx + 1} / ${QUESTIONS.length} (${q.lvl})</span>
-            <strong dir="ltr">${q.q}</strong>
-            <div class="beb-row" dir="ltr">${q.opts.map((o, i) => `<button type="button" class="beb-btn sec" data-tans="${i}">${o}</button>`).join("")}</div>
-          </div>
-        `;
-        box.querySelectorAll("[data-tans]").forEach((b) => b.addEventListener("click", () => {
-          const score = st.testScore + (Number(b.dataset.tans) === q.ans ? 1 : 0);
-          const next = st.testIdx + 1;
-          const done = next >= QUESTIONS.length;
-          saveState({ ...st, testIdx: next, testScore: score, testDone: done, level: done ? scoreToLevel(score) : st.level });
-          render();
-        }));
-      }
-    } else {
-      const doneMark = st.completed.includes(current.id) ? (en ? "Completed ✓" : "مكتمل ✓") : "";
-      const explainText = en ? current.explainEn : current.explainAr;
-      box.innerHTML = `
-        ${navHtml}
-        <div class="beb-box">
-          <div class="beb-row">
-            <strong>${current.level} — ${en ? current.titleEn : current.titleAr}</strong>
-            <div class="beb-row">
-              <span>${doneMark}</span>
-              <button type="button" class="beb-btn sec" id="beb-explain">${en ? "Explain Lesson" : "اشرح الدرس"}</button>
-            </div>
-          </div>
-          <p style="margin:0;">${explainText}</p>
-          <div class="beb-vocab" dir="ltr">
-            ${(current.vocab || []).map((v) => `<span class="beb-chip"><strong>${v.en}</strong> — <span dir="rtl">${v.ar}</span><button type="button" data-say="${encodeURIComponent(v.en)}">🔊</button></span>`).join("")}
-          </div>
-          ${(current.examples || []).map((ex) => `<div class="beb-ex"><div><div dir="ltr"><strong>${ex.en}</strong></div><small>${ex.ar}</small></div><button type="button" class="beb-btn sec" data-say="${encodeURIComponent(ex.en)}">🔊</button></div>`).join("")}
-          <div class="beb-box">
-            <strong dir="ltr">${current.quiz.q}</strong>
-            <div class="beb-row" dir="ltr">${current.quiz.opts.map((o, i) => `<button type="button" class="beb-btn sec" data-qans="${i}">${o}</button>`).join("")}</div>
-            ${st.quizFeedback ? `<small><strong>${st.quizFeedback}</strong></small>` : ""}
-          </div>
-          <div class="beb-row">
-            <button type="button" class="beb-btn sec" id="beb-prev">${en ? "Previous" : "السابق"}</button>
-            <button type="button" class="beb-btn" id="beb-next">${en ? "Next Lesson" : "الدرس التالي"}</button>
-          </div>
-        </div>
-      `;
-      box.querySelector("#beb-explain")?.addEventListener("click", () => speak(explainText, { lang: en ? "en-US" : "ar-SA", pitch: 0.85 }));
-      box.querySelectorAll("[data-qans]").forEach((b) => b.addEventListener("click", () => {
-        const ok = Number(b.dataset.qans) === current.quiz.ans;
-        const completed = ok && !st.completed.includes(current.id) ? [...st.completed, current.id] : st.completed;
-        saveState({ ...st, completed, quizFeedback: ok ? (en ? "Great job! Lesson marked complete." : "ممتاز! تم تسجيل إكمال الدرس.") : (en ? "Try again." : "جرّب مرة أخرى.") });
-        render();
-      }));
-      box.querySelector("#beb-prev")?.addEventListener("click", () => { stopAudio(); const idx = (safeIdx - 1 + LESSONS.length) % LESSONS.length; saveState({ ...st, lessonIdx: idx, level: LESSONS[idx].level, quizFeedback: "" }); render(); });
-      box.querySelector("#beb-next")?.addEventListener("click", () => { stopAudio(); const idx = (safeIdx + 1) % LESSONS.length; saveState({ ...st, lessonIdx: idx, level: LESSONS[idx].level, quizFeedback: "" }); render(); });
-    }
-
-    box.querySelectorAll("[data-say]").forEach((b) => b.addEventListener("click", () => speak(decodeURIComponent(b.dataset.say), { audioUrl: current.audio, lang: "en-US", pitch: 0.9 })));
-    box.querySelector("#beb-stop")?.addEventListener("click", stopAudio);
-    box.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { stopAudio(); if (recognition && isListening) recognition.stop(); saveState({ ...st, tab: b.dataset.tab, quizFeedback: "" }); render(); }));
-    box.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("click", () => { stopAudio(); const filter = b.dataset.filter; const firstMatch = filter === "ALL" ? 0 : Math.max(0, LESSONS.findIndex((l) => l.level === filter)); saveState({ ...st, tab: "lessons", levelFilter: filter, lessonIdx: firstMatch, quizFeedback: "" }); render(); }));
-    box.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", () => { stopAudio(); const idx = Number(b.dataset.pick); saveState({ ...st, tab: "lessons", lessonIdx: idx, level: LESSONS[idx].level, quizFeedback: "" }); render(); }));
-  };
-
-  const scheduleRender = () => {
-    clearTimeout(renderTimer);
-    renderTimer = setTimeout(render, 80);
-  };
-
-  if ("speechSynthesis" in window) window.speechSynthesis.onvoiceschanged = () => {};
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render, { once: true });
-  else render();
-
-  const observer = new MutationObserver(scheduleRender);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "dir", "class", "data-theme"] });
-  if (document.body) observer.observe(document.body, { attributes: true, attributeFilter: ["lang", "dir", "class", "data-theme"] });
-  document.addEventListener("click", (e) => { if (e.target.closest("button, [role='button'], [data-lang]")) scheduleRender(); });
-})();
+      const result = evaluateSpeech
