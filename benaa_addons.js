@@ -320,3 +320,10 @@
     render();
   }
 })();
+window.addEventListener("benaa:en-points", (e) => {
+  const total = Number(e.detail?.total || 0);
+  window.BENAA_CONTEST_EN_POINTS = total;
+  if (typeof window.benaaSyncContestPoints === "function") {
+    window.benaaSyncContestPoints(total);
+  }
+});
