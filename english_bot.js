@@ -28,7 +28,21 @@
   const QUESTIONS = Array.isArray(DATA.questions) && DATA.questions.length ? DATA.questions : FALLBACK_DATA.questions;
   const LESSONS = DATA.lessons;
 
+  const DIALOGUES = [
+    { id: "d1", level: "A1", target: "I am a student at Benaa Academy.", ar: "أنا طالب في أكاديمية بناء." },
+    { id: "d2", level: "A1", target: "She drinks coffee every morning.", ar: "هي تشرب القهوة كل صباح." },
+    { id: "d3", level: "A2", target: "Our lesson starts on Sunday.", ar: "درسنا يبدأ يوم الأحد." },
+    { id: "d4", level: "B1", target: "I have studied here since 2024.", ar: "أدرس هنا منذ 2024." },
+    { id: "d5", level: "B2", target: "If I had practiced more, I would have passed.", ar: "لو تدربت أكثر لكنت نجحت." }
+  ];
+
   let activeAudio = null;
+  let recognition = null;
+  let isListening = false;
+  let attachedFile = null;
+  let chatHistory = [];
+  let lastCorrection = null;
+  let draftInput = "";
 
   const loadState = () => {
     try {
@@ -38,6 +52,7 @@
           levelFilter: "ALL",
           level: LEVELS[0],
           lessonIdx: 0,
+          dialogueIdx: 0,
           completed: [],
           testIdx: 0,
           testScore: 0,
@@ -49,7 +64,8 @@
     } catch {
       return {
         tab: "lessons", levelFilter: "ALL", level: LEVELS[0],
-        lessonIdx: 0, completed: [], testIdx: 0, testScore: 0, testDone: false, quizFeedback: ""
+        lessonIdx: 0, dialogueIdx: 0, completed: [],
+        testIdx: 0, testScore: 0, testDone: false, quizFeedback: ""
       };
     }
   };
@@ -61,6 +77,17 @@
   const setSpeakingUi = (speaking) => {
     const avatar = document.getElementById("beb-avatar");
     if (avatar) avatar.classList.toggle("is-talking", speaking);
+    const status = document.getElementById("beb-status-text");
+    if (status) {
+      const en = document.documentElement.lang === "en" || document.documentElement.dir === "ltr";
+      if (isListening) {
+        status.textContent = en ? "Listening to your voice..." : "أستمع إلى صوتك الآن...";
+      } else if (speaking) {
+        status.textContent = en ? "Explaining & correcting..." : "يشرح ويصحح الآن...";
+      } else {
+        status.textContent = en ? "Tutor • Files • Live Correction" : "معلم • ملفات • تصحيح فوري";
+      }
+    }
   };
 
   const stopAudio = () => {
@@ -83,7 +110,7 @@
   };
 
   const speakTts = (text, lang = "en-US", pitch = 0.88) => {
-    if (!("speechSynthesis" in window)) return;
+    if (!("speechSynthesis" in window) || !text) return;
     const u = new SpeechSynthesisUtterance(text);
     const voice = pickMaleVoice(lang.slice(0, 2).toLowerCase());
     if (voice) u.voice = voice;
@@ -111,6 +138,72 @@
     speakTts(text, lang, pitch);
   };
 
+  const normalizeTokens = (str) =>
+    String(str || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9'\s]/g, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+
+  const fixCommonGrammar = (text) => {
+    let fixed = String(text || "").trim().replace(/\s+/g, " ");
+    const notesAr = [];
+    const notesEn = [];
+
+    const rules = [
+      { re: /\bi\s+is\b/gi, rep: "I am", ar: "استخدم am مع I بدل is.", en: "Use 'am' with 'I', not 'is'." },
+      { re: /\bi\s+are\b/gi, rep: "I am", ar: "استخدم am مع I بدل are.", en: "Use 'am' with 'I', not 'are'." },
+      { re: /\b(he|she|it)\s+are\b/gi, rep: "$1 is", ar: "استخدم is مع المفرد.", en: "Use 'is' with singular subjects." },
+      { re: /\b(we|they|you)\s+is\b/gi, rep: "$1 are", ar: "استخدم are مع الجمع وyou.", en: "Use 'are' with plural/you." },
+      { re: /\b(he|she|it)\s+don't\b/gi, rep: "$1 doesn't", ar: "في النفي مع المفرد نستخدم doesn't.", en: "Use 'doesn't' for singular negatives." },
+      { re: /\b(he|she|it)\s+drink\b/gi, rep: "$1 drinks", ar: "أضف s للفعل في المضارع مع المفرد.", en: "Add '-s' in present simple for singular." },
+      { re: /\bdidn't\s+went\b/gi, rep: "didn't go", ar: "بعد didn't يرجع الفعل لأصله (go).", en: "Use base verb 'go' after 'didn't'." },
+      { re: /\bsince\s+(two|three|four|five|\d+)\s+(days|weeks|months|years)\b/gi, rep: "for $1 $2", ar: "نستخدم for مع المدة الزمنية وsince مع نقطة البداية.", en: "Use 'for' with duration and 'since' with a start point." }
+    ];
+
+    rules.forEach((r) => {
+      if (r.re.test(fixed)) {
+        fixed = fixed.replace(r.re, r.rep);
+        notesAr.push(r.ar);
+        notesEn.push(r.en);
+      }
+    });
+
+    if (fixed) {
+      fixed = fixed.charAt(0).toUpperCase() + fixed.slice(1);
+      if (!/[.!?]$/.test(fixed)) fixed += ".";
+    }
+    return { fixed, notesAr, notesEn };
+  };
+
+  const evaluateSpeech = (userText, targetText) => {
+    const grammar = fixCommonGrammar(userText);
+    const userWords = normalizeTokens(userText);
+    const targetWords = normalizeTokens(targetText);
+    const targetSet = new Set(targetWords);
+    const matched = userWords.filter((w) => targetSet.has(w));
+    const missing = targetWords.filter((w) => !userWords.includes(w));
+    const score = targetWords.length
+      ? Math.min(100, Math.round((matched.length / targetWords.length) * 100))
+      : 100;
+
+    const noteAr = grammar.notesAr.length
+      ? grammar.notesAr.join(" ")
+      : (score >= 80 ? "نطق ممتاز وقريب جدًا من النموذج." : "جرّب نطق الكلمات الناقصة بوضوح.");
+    const noteEn = grammar.notesEn.length
+      ? grammar.notesEn.join(" ")
+      : (score >= 80 ? "Great pronunciation close to the target." : "Try pronouncing the missing words clearly.");
+
+    return {
+      userText,
+      corrected: grammar.fixed || targetText,
+      score,
+      missing,
+      noteAr,
+      noteEn
+    };
+  };
+
   const scoreToLevel = (score) => {
     const ratio = score / Math.max(1, QUESTIONS.length);
     if (ratio <= 0.25) return "A1";
@@ -135,7 +228,7 @@
       </svg>
       <div>
         <strong>${en ? "Mr. Benaa (AI Tutor)" : "الأستاذ بناء (الروبوت الشارح)"}</strong>
-        <div class="beb-status">${en ? `${LESSONS.length} lessons • Vocab • Audio` : `${LESSONS.length} دروس • مفردات • صوت`}</div>
+        <div class="beb-status" id="beb-status-text">${en ? "Tutor • Files • Live Correction" : "معلم • ملفات • تصحيح فوري"}</div>
       </div>
     </div>
   `;
@@ -150,12 +243,17 @@
       .beb-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
       .beb-btn{min-height:38px;padding:7px 12px;border-radius:10px;border:1px solid #15803d;background:#15803d;color:#fff;font-weight:700;cursor:pointer}
       .beb-btn.sec{background:transparent;color:#15803d}
+      .beb-btn.warn{border-color:#b45309;background:#b45309;color:#fff}
       html[data-theme="dark"] .beb-btn.sec,body.dark .beb-btn.sec{color:#4ade80;border-color:#4ade80}
       .beb-box{padding:12px;border-radius:12px;border:1px solid rgba(148,163,184,.28);display:grid;gap:8px}
       .beb-ex{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;border-radius:8px;background:rgba(148,163,184,.12)}
       .beb-vocab{display:flex;flex-wrap:wrap;gap:8px}
       .beb-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.35);font-size:.9rem}
       .beb-chip button{border:none;background:none;cursor:pointer;font-size:1rem;padding:0}
+      .beb-input{width:100%;min-height:42px;padding:8px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.45);background:transparent;color:inherit;font:inherit}
+      .beb-chat{display:grid;gap:8px;max-height:260px;overflow:auto}
+      .beb-msg{padding:8px 10px;border-radius:10px;border:1px solid rgba(148,163,184,.25)}
+      .beb-msg.bot{background:rgba(21,128,61,.1)}
       .beb-tutor{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(21,128,61,.08);border:1px solid rgba(21,128,61,.25)}
       .beb-tutor .beb-status{font-size:.85rem;opacity:.85}
       .beb-tutor.is-talking svg{animation:bebBounce .55s ease-in-out infinite alternate}
@@ -164,6 +262,60 @@
       @keyframes bebMouth{from{transform:scaleY(.6)}to{transform:scaleY(1.8)}}
     `;
     document.head.appendChild(s);
+  };
+
+  const startVoiceRecognition = (st, targetText, en) => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      lastCorrection = {
+        userText: "",
+        corrected: targetText,
+        score: 0,
+        missing: [],
+        noteAr: "المتصفح لا يدعم التسجيل الصوتي المباشر؛ يمكنك كتابة الجملة أو إرفاق ملف صوتي.",
+        noteEn: "Speech recognition is not supported here; type your sentence or attach an audio file."
+      };
+      render();
+      return;
+    }
+
+    stopAudio();
+    if (recognition && isListening) {
+      recognition.stop();
+      return;
+    }
+
+    recognition = new SR();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      isListening = true;
+      setSpeakingUi(false);
+      render();
+    };
+    recognition.onresult = (event) => {
+      const spoken = event.results?.[0]?.[0]?.transcript || "";
+      draftInput = spoken;
+      const result = evaluateSpeech(spoken, targetText);
+      lastCorrection = result;
+      chatHistory.push({ role: "user", text: spoken });
+      chatHistory.push({
+        role: "bot",
+        text: `${en ? "Correction" : "التصحيح"} (${result.score}%): "${result.corrected}" — ${en ? result.noteEn : result.noteAr}`
+      });
+      speak(result.corrected, { lang: "en-US", pitch: 0.9 });
+    };
+    recognition.onerror = () => {
+      isListening = false;
+      render();
+    };
+    recognition.onend = () => {
+      isListening = false;
+      render();
+    };
+    recognition.start();
   };
 
   const render = () => {
@@ -189,6 +341,7 @@
         <strong>${en ? "Benaa English Academy" : "أكاديمية بناء — منهج الإنجليزية"}</strong>
         <div class="beb-row">
           <button type="button" class="beb-btn ${st.tab === "lessons" ? "" : "sec"}" data-tab="lessons">${en ? "Lessons" : "الدروس"}</button>
+          <button type="button" class="beb-btn ${st.tab === "dialogue" ? "" : "sec"}" data-tab="dialogue">${en ? "Speak & Fix" : "محادثة وتصحيح"}</button>
           <button type="button" class="beb-btn ${st.tab === "test" ? "" : "sec"}" data-tab="test">${en ? "Placement Test" : "تحديد المستوى"}</button>
           <button type="button" class="beb-btn sec" id="beb-stop">${en ? "Stop Audio" : "إيقاف الصوت"}</button>
         </div>
@@ -200,15 +353,129 @@
           ${LEVELS.map((lvl) => `<button type="button" class="beb-btn ${st.levelFilter === lvl ? "" : "sec"}" data-filter="${lvl}">${lvl}</button>`).join("")}
         </div>
       </div>
-      <div class="beb-row" style="justify-content:flex-start;">
-        ${visibleLessons.map((l) => {
-          const realIdx = LESSONS.findIndex((x) => x.id === l.id);
-          return `<button type="button" class="beb-btn ${realIdx === safeIdx ? "" : "sec"}" data-pick="${realIdx}">${l.level}: ${en ? l.titleEn : l.titleAr}</button>`;
-        }).join("")}
-      </div>
+      ${st.tab === "lessons" ? `
+        <div class="beb-row" style="justify-content:flex-start;">
+          ${visibleLessons.map((l) => {
+            const realIdx = LESSONS.findIndex((x) => x.id === l.id);
+            return `<button type="button" class="beb-btn ${realIdx === safeIdx ? "" : "sec"}" data-pick="${realIdx}">${l.level}: ${en ? l.titleEn : l.titleAr}</button>`;
+          }).join("")}
+        </div>
+      ` : ""}
     `;
 
-    if (st.tab === "test") {
+    if (st.tab === "dialogue") {
+      const dIdx = Math.min(Math.max(0, st.dialogueIdx || 0), DIALOGUES.length - 1);
+      const dlg = DIALOGUES[dIdx];
+      box.innerHTML = `
+        ${navHtml}
+        <div class="beb-box">
+          <div class="beb-row">
+            <strong>${en ? "Target Sentence" : "الجملة المطلوبة"} (${dlg.level})</strong>
+            <div class="beb-row">
+              <button type="button" class="beb-btn sec" data-say="${encodeURIComponent(dlg.target)}">🔊 ${en ? "Listen" : "استمع"}</button>
+              <button type="button" class="beb-btn sec" id="beb-dlg-next">${en ? "Next Phrase" : "عبارة تالية"}</button>
+            </div>
+          </div>
+          <div dir="ltr"><strong>${dlg.target}</strong></div>
+          <small>${dlg.ar}</small>
+
+          <div class="beb-row">
+            <label class="beb-btn sec" style="cursor:pointer;">
+              📎 ${en ? "Attach Audio / TXT" : "إرفاق ملف صوتي أو نصي"}
+              <input type="file" id="beb-file" accept="audio/*,.txt" style="display:none;">
+            </label>
+            ${attachedFile ? `
+              <div class="beb-row">
+                <small>${attachedFile.name}</small>
+                ${attachedFile.audioUrl ? `<button type="button" class="beb-btn sec" id="beb-play-file">▶ ${en ? "Play File" : "تشغيل الملف"}</button>` : ""}
+              </div>
+            ` : ""}
+          </div>
+          ${attachedFile && attachedFile.textPreview ? `
+            <div class="beb-box"><small dir="ltr">${attachedFile.textPreview}</small></div>
+          ` : ""}
+
+          <input type="text" class="beb-input" id="beb-speech-input" dir="ltr" value="${draftInput.replace(/"/g, "&quot;")}" placeholder="${en ? "Type or speak your sentence..." : "اكتب جملتك أو تحدث بالميكروفون..."}" />
+          <div class="beb-row">
+            <button type="button" class="beb-btn ${isListening ? "warn" : "sec"}" id="beb-mic">
+              ${isListening ? (en ? "Stop Mic" : "إيقاف الميكروفون") : (en ? "Speak (Mic)" : "تحدث بالميكروفون")}
+            </button>
+            <button type="button" class="beb-btn" id="beb-check">${en ? "Check & Fix" : "تصحيح الروبوت"}</button>
+          </div>
+
+          ${lastCorrection ? `
+            <div class="beb-box">
+              <div><strong>${en ? "Match" : "التطابق"}: ${lastCorrection.score}%</strong></div>
+              <div dir="ltr">${en ? "Corrected" : "التصحيح"}: <strong>${lastCorrection.corrected}</strong></div>
+              ${lastCorrection.missing.length ? `<small dir="ltr">${en ? "Missing words" : "كلمات ناقصة"}: ${lastCorrection.missing.join(", ")}</small>` : ""}
+              <small>${en ? lastCorrection.noteEn : lastCorrection.noteAr}</small>
+            </div>
+          ` : ""}
+
+          ${chatHistory.length ? `
+            <div class="beb-chat">
+              ${chatHistory.slice(-6).map((m) => `
+                <div class="beb-msg ${m.role === "bot" ? "bot" : ""}">
+                  <strong>${m.role === "bot" ? (en ? "Mr. Benaa" : "الأستاذ بناء") : (en ? "You" : "أنت")}:</strong>
+                  <span dir="ltr">${m.text}</span>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+        </div>
+      `;
+
+      box.querySelector("#beb-speech-input")?.addEventListener("input", (e) => {
+        draftInput = e.target.value;
+      });
+      box.querySelector("#beb-mic")?.addEventListener("click", () => {
+        startVoiceRecognition(st, dlg.target, en);
+      });
+      box.querySelector("#beb-check")?.addEventListener("click", () => {
+        const val = (box.querySelector("#beb-speech-input")?.value || "").trim();
+        draftInput = val;
+        if (!val) return;
+        const result = evaluateSpeech(val, dlg.target);
+        lastCorrection = result;
+        chatHistory.push({ role: "user", text: val });
+        chatHistory.push({
+          role: "bot",
+          text: `${en ? "Correction" : "التصحيح"} (${result.score}%): "${result.corrected}" — ${en ? result.noteEn : result.noteAr}`
+        });
+        speak(result.corrected, { lang: "en-US", pitch: 0.9 });
+        render();
+      });
+      box.querySelector("#beb-dlg-next")?.addEventListener("click", () => {
+        stopAudio();
+        lastCorrection = null;
+        draftInput = "";
+        saveState({ ...st, dialogueIdx: (dIdx + 1) % DIALOGUES.length });
+        render();
+      });
+      box.querySelector("#beb-file")?.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (attachedFile?.audioUrl) URL.revokeObjectURL(attachedFile.audioUrl);
+        const isAudio = file.type.startsWith("audio/") || /\.(mp3|wav|ogg|m4a)$/i.test(file.name);
+        if (isAudio) {
+          attachedFile = { name: file.name, audioUrl: URL.createObjectURL(file), textPreview: "" };
+          render();
+        } else {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const txt = String(reader.result || "").slice(0, 600);
+            attachedFile = { name: file.name, audioUrl: "", textPreview: txt };
+            draftInput = txt.split(/\r?\n/)[0] || draftInput;
+            render();
+          };
+          reader.readAsText(file);
+        }
+      });
+      box.querySelector("#beb-play-file")?.addEventListener("click", () => {
+        if (!attachedFile?.audioUrl) return;
+        speak("", { audioUrl: attachedFile.audioUrl });
+      });
+    } else if (st.tab === "test") {
       if (st.testDone) {
         const lvl = scoreToLevel(st.testScore);
         const idx = Math.max(0, LESSONS.findIndex((l) => l.level === lvl));
@@ -302,10 +569,6 @@
         speak(explainText, { lang: en ? "en-US" : "ar-SA", pitch: 0.85 });
       });
 
-      box.querySelectorAll("[data-say]").forEach((b) => b.addEventListener("click", () => {
-        speak(decodeURIComponent(b.dataset.say), { audioUrl: current.audio, lang: "en-US", pitch: 0.9 });
-      }));
-
       box.querySelectorAll("[data-qans]").forEach((b) => b.addEventListener("click", () => {
         const ok = Number(b.dataset.qans) === current.quiz.ans;
         const completed = ok && !st.completed.includes(current.id) ? [...st.completed, current.id] : st.completed;
@@ -332,10 +595,14 @@
       });
     }
 
+    box.querySelectorAll("[data-say]").forEach((b) => b.addEventListener("click", () => {
+      speak(decodeURIComponent(b.dataset.say), { audioUrl: current.audio, lang: "en-US", pitch: 0.9 });
+    }));
     box.querySelector("#beb-stop")?.addEventListener("click", stopAudio);
 
     box.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
       stopAudio();
+      if (recognition && isListening) recognition.stop();
       saveState({ ...st, tab: b.dataset.tab, quizFeedback: "" });
       render();
     }));
