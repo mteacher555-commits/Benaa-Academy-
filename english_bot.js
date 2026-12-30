@@ -2,86 +2,41 @@
   "use strict";
 
   const KEY = "benaa_en_course_v1";
+  const FALLBACK_DATA = {
+    levels: ["A1", "A2", "B1", "B2"],
+    questions: [
+      { q: "I ___ a student.", opts: ["am", "is", "are"], ans: 0, lvl: "A1" }
+    ],
+    lessons: [
+      {
+        id: "a1-be", level: "A1", audio: "",
+        titleAr: "التعارف والفعل To Be", titleEn: "Introductions & To Be",
+        explainAr: "نستخدم am مع I، وis مع المفرد، وare مع الجمع.",
+        explainEn: "Use am with I, is with singular, and are with plural.",
+        vocab: [{ en: "student", ar: "طالب" }],
+        examples: [{ en: "I am Sara from Egypt.", ar: "أنا سارة من مصر." }],
+        quiz: { q: "They ___ ready.", opts: ["am", "is", "are"], ans: 2 }
+      }
+    ]
+  };
 
-  const QUESTIONS = [
-    { q: "I ___ a student.", opts: ["am", "is", "are"], ans: 0, lvl: "A1" },
-    { q: "She ___ coffee every morning.", opts: ["drink", "drinks", "drinking"], ans: 1, lvl: "A1" },
-    { q: "We went to Cairo ___ Friday.", opts: ["in", "on", "at"], ans: 1, lvl: "A2" },
-    { q: "If it rains, we ___ at home.", opts: ["stay", "will stay", "stayed"], ans: 1, lvl: "A2" },
-    { q: "I have lived here ___ 2022.", opts: ["for", "since", "ago"], ans: 1, lvl: "B1" },
-    { q: "The book ___ by many students.", opts: ["reads", "is read", "reading"], ans: 1, lvl: "B1" },
-    { q: "Had I known, I ___ earlier.", opts: ["came", "would come", "would have come"], ans: 2, lvl: "B2" },
-    { q: "She speaks so ___ that everyone listens.", opts: ["clear", "clearly", "clarity"], ans: 1, lvl: "B2" }
-  ];
+  const DATA = window.BENAA_EN_DATA && Array.isArray(window.BENAA_EN_DATA.lessons)
+    ? window.BENAA_EN_DATA
+    : FALLBACK_DATA;
 
-  const LESSONS = [
-    {
-      id: "a1-intro",
-      level: "A1",
-      titleAr: "التعارف والفعل To Be",
-      titleEn: "Introductions & To Be",
-      audio: "",
-      explainAr: "نستخدم am مع I، وis مع المفرد (he/she/it)، وare مع الجمع وyou للتعريف بالنفس والحالة.",
-      explainEn: "Use am with I, is with singular (he/she/it), and are with plural/you.",
-      examples: [
-        { en: "I am Sara from Egypt.", ar: "أنا سارة من مصر." },
-        { en: "He is a new teacher.", ar: "هو معلم جديد." }
-      ],
-      quiz: { q: "They ___ ready for class.", opts: ["am", "is", "are"], ans: 2 }
-    },
-    {
-      id: "a2-time",
-      level: "A2",
-      titleAr: "حروف الجر الزمنية والمستقبل البسيط",
-      titleEn: "Time Prepositions & Future Will",
-      audio: "",
-      explainAr: "نستخدم on مع الأيام، in مع الشهور والسنوات، وwill + الفعل للقرارات أو التوقعات.",
-      explainEn: "Use on for days, in for months/years, and will + base verb for future.",
-      examples: [
-        { en: "Our lesson starts on Sunday.", ar: "درسنا يبدأ يوم الأحد." },
-        { en: "I will review the notes tonight.", ar: "سأراجع الملاحظات الليلة." }
-      ],
-      quiz: { q: "We meet ___ Monday morning.", opts: ["in", "on", "at"], ans: 1 }
-    },
-    {
-      id: "b1-perfect",
-      level: "B1",
-      titleAr: "المضارع التام والمبني للمجهول",
-      titleEn: "Present Perfect & Passive",
-      audio: "",
-      explainAr: "نستخدم since لنقطة بداية واضحة وfor للمدة، والمبني للمجهول يركّز على الحدث لا الفاعل.",
-      explainEn: "Use since for a starting point, for for duration, and passive to focus on the action.",
-      examples: [
-        { en: "I have studied here since 2024.", ar: "أدرس هنا منذ 2024." },
-        { en: "Lessons are updated weekly.", ar: "يتم تحديث الدروس أسبوعيًا." }
-      ],
-      quiz: { q: "She has worked here ___ three years.", opts: ["since", "for", "ago"], ans: 1 }
-    },
-    {
-      id: "b2-conditionals",
-      level: "B2",
-      titleAr: "الحالات الشرطية والظروف",
-      titleEn: "Conditionals & Adverbs",
-      audio: "",
-      explainAr: "الظرف يصف الفعل غالبًا وينتهي بـ ly، والحالة الثالثة تعبّر عن ندم أو افتراض في الماضي.",
-      explainEn: "Adverbs often modify verbs (-ly), and third conditionals express past hypotheticals.",
-      examples: [
-        { en: "Please explain this clearly.", ar: "من فضلك اشرح هذا بوضوح." },
-        { en: "If I had practiced more, I would have passed.", ar: "لو تدربت أكثر لكنت نجحت." }
-      ],
-      quiz: { q: "He answered the question ___.", opts: ["correct", "correctly", "correction"], ans: 1 }
-    }
-  ];
+  const LEVELS = Array.isArray(DATA.levels) && DATA.levels.length ? DATA.levels : ["A1", "A2", "B1", "B2"];
+  const QUESTIONS = Array.isArray(DATA.questions) && DATA.questions.length ? DATA.questions : FALLBACK_DATA.questions;
+  const LESSONS = DATA.lessons;
 
   let activeAudio = null;
-  let isSpeaking = false;
 
   const loadState = () => {
     try {
       return Object.assign(
         {
           tab: "lessons",
-          level: "A1",
+          levelFilter: "ALL",
+          level: LEVELS[0],
           lessonIdx: 0,
           completed: [],
           testIdx: 0,
@@ -92,7 +47,10 @@
         JSON.parse(localStorage.getItem(KEY) || "{}")
       );
     } catch {
-      return { tab: "lessons", level: "A1", lessonIdx: 0, completed: [], testIdx: 0, testScore: 0, testDone: false, quizFeedback: "" };
+      return {
+        tab: "lessons", levelFilter: "ALL", level: LEVELS[0],
+        lessonIdx: 0, completed: [], testIdx: 0, testScore: 0, testDone: false, quizFeedback: ""
+      };
     }
   };
 
@@ -101,7 +59,6 @@
   };
 
   const setSpeakingUi = (speaking) => {
-    isSpeaking = speaking;
     const avatar = document.getElementById("beb-avatar");
     if (avatar) avatar.classList.toggle("is-talking", speaking);
   };
@@ -125,21 +82,6 @@
     return maleHint || matching[0] || null;
   };
 
-  const speak = (text, opts = {}) => {
-    const { audioUrl = "", lang = "en-US", pitch = 0.88 } = opts;
-    stopAudio();
-
-    if (audioUrl) {
-      setSpeakingUi(true);
-      activeAudio = new Audio(audioUrl);
-      activeAudio.onended = () => setSpeakingUi(false);
-      activeAudio.onerror = () => speakTts(text, lang, pitch);
-      activeAudio.play().catch(() => speakTts(text, lang, pitch));
-      return;
-    }
-    speakTts(text, lang, pitch);
-  };
-
   const speakTts = (text, lang = "en-US", pitch = 0.88) => {
     if (!("speechSynthesis" in window)) return;
     const u = new SpeechSynthesisUtterance(text);
@@ -155,16 +97,31 @@
     window.speechSynthesis.speak(u);
   };
 
+  const speak = (text, opts = {}) => {
+    const { audioUrl = "", lang = "en-US", pitch = 0.88 } = opts;
+    stopAudio();
+    if (audioUrl) {
+      setSpeakingUi(true);
+      activeAudio = new Audio(audioUrl);
+      activeAudio.onended = () => setSpeakingUi(false);
+      activeAudio.onerror = () => speakTts(text, lang, pitch);
+      activeAudio.play().catch(() => speakTts(text, lang, pitch));
+      return;
+    }
+    speakTts(text, lang, pitch);
+  };
+
   const scoreToLevel = (score) => {
-    if (score <= 2) return "A1";
-    if (score <= 4) return "A2";
-    if (score <= 6) return "B1";
+    const ratio = score / Math.max(1, QUESTIONS.length);
+    if (ratio <= 0.25) return "A1";
+    if (ratio <= 0.5) return "A2";
+    if (ratio <= 0.75) return "B1";
     return "B2";
   };
 
   const avatarSvg = (en) => `
     <div class="beb-tutor" id="beb-avatar">
-      <svg viewBox="0 0 96 96" width="76" height="76" aria-hidden="true">
+      <svg viewBox="0 0 96 96" width="72" height="72" aria-hidden="true">
         <line x1="48" y1="6" x2="48" y2="20" stroke="#15803d" stroke-width="4" stroke-linecap="round"/>
         <circle cx="48" cy="6" r="5" fill="#22c55e"/>
         <rect x="20" y="20" width="56" height="46" rx="14" fill="#1e293b" stroke="#15803d" stroke-width="3"/>
@@ -178,7 +135,7 @@
       </svg>
       <div>
         <strong>${en ? "Mr. Benaa (AI Tutor)" : "الأستاذ بناء (الروبوت الشارح)"}</strong>
-        <div class="beb-status">${en ? "Ready to explain & pronounce" : "جاهز للشرح والنطق"}</div>
+        <div class="beb-status">${en ? `${LESSONS.length} lessons • Vocab • Audio` : `${LESSONS.length} دروس • مفردات • صوت`}</div>
       </div>
     </div>
   `;
@@ -196,6 +153,9 @@
       html[data-theme="dark"] .beb-btn.sec,body.dark .beb-btn.sec{color:#4ade80;border-color:#4ade80}
       .beb-box{padding:12px;border-radius:12px;border:1px solid rgba(148,163,184,.28);display:grid;gap:8px}
       .beb-ex{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;border-radius:8px;background:rgba(148,163,184,.12)}
+      .beb-vocab{display:flex;flex-wrap:wrap;gap:8px}
+      .beb-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.35);font-size:.9rem}
+      .beb-chip button{border:none;background:none;cursor:pointer;font-size:1rem;padding:0}
       .beb-tutor{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(21,128,61,.08);border:1px solid rgba(21,128,61,.25)}
       .beb-tutor .beb-status{font-size:.85rem;opacity:.85}
       .beb-tutor.is-talking svg{animation:bebBounce .55s ease-in-out infinite alternate}
@@ -217,7 +177,11 @@
 
     const en = document.documentElement.lang === "en" || document.documentElement.dir === "ltr";
     const st = loadState();
-    const current = LESSONS[st.lessonIdx] || LESSONS[0];
+    const safeIdx = Math.min(Math.max(0, st.lessonIdx), LESSONS.length - 1);
+    const current = LESSONS[safeIdx];
+    const visibleLessons = st.levelFilter === "ALL"
+      ? LESSONS
+      : LESSONS.filter((l) => l.level === st.levelFilter);
 
     const navHtml = `
       ${avatarSvg(en)}
@@ -232,8 +196,15 @@
       <div class="beb-row">
         <span>${en ? "Level" : "المستوى"}: <strong>${st.level}</strong> • ${en ? "Completed" : "المكتمل"}: <strong>${st.completed.length}/${LESSONS.length}</strong></span>
         <div class="beb-row">
-          ${LESSONS.map((l, i) => `<button type="button" class="beb-btn ${i === st.lessonIdx ? "" : "sec"}" data-pick="${i}">${l.level}</button>`).join("")}
+          <button type="button" class="beb-btn ${st.levelFilter === "ALL" ? "" : "sec"}" data-filter="ALL">${en ? "All" : "الكل"}</button>
+          ${LEVELS.map((lvl) => `<button type="button" class="beb-btn ${st.levelFilter === lvl ? "" : "sec"}" data-filter="${lvl}">${lvl}</button>`).join("")}
         </div>
+      </div>
+      <div class="beb-row" style="justify-content:flex-start;">
+        ${visibleLessons.map((l) => {
+          const realIdx = LESSONS.findIndex((x) => x.id === l.id);
+          return `<button type="button" class="beb-btn ${realIdx === safeIdx ? "" : "sec"}" data-pick="${realIdx}">${l.level}: ${en ? l.titleEn : l.titleAr}</button>`;
+        }).join("")}
       </div>
     `;
 
@@ -253,7 +224,7 @@
         `;
         box.querySelector("#beb-go-lesson")?.addEventListener("click", () => {
           stopAudio();
-          saveState({ ...st, tab: "lessons", level: lvl, lessonIdx: idx, quizFeedback: "" });
+          saveState({ ...st, tab: "lessons", levelFilter: lvl, level: lvl, lessonIdx: idx, quizFeedback: "" });
           render();
         });
         box.querySelector("#beb-retry")?.addEventListener("click", () => {
@@ -266,7 +237,7 @@
         box.innerHTML = `
           ${navHtml}
           <div class="beb-box">
-            <span>${st.testIdx + 1} / ${QUESTIONS.length}</span>
+            <span>${st.testIdx + 1} / ${QUESTIONS.length} (${q.lvl})</span>
             <strong dir="ltr">${q.q}</strong>
             <div class="beb-row" dir="ltr">
               ${q.opts.map((o, i) => `<button type="button" class="beb-btn sec" data-tans="${i}">${o}</button>`).join("")}
@@ -296,7 +267,15 @@
             </div>
           </div>
           <p style="margin:0;">${explainText}</p>
-          ${current.examples.map((ex) => `
+          <div class="beb-vocab" dir="ltr">
+            ${(current.vocab || []).map((v) => `
+              <span class="beb-chip">
+                <strong>${v.en}</strong> — <span dir="rtl">${v.ar}</span>
+                <button type="button" data-say="${encodeURIComponent(v.en)}" aria-label="Listen">🔊</button>
+              </span>
+            `).join("")}
+          </div>
+          ${(current.examples || []).map((ex) => `
             <div class="beb-ex">
               <div>
                 <div dir="ltr"><strong>${ex.en}</strong></div>
@@ -340,14 +319,14 @@
 
       box.querySelector("#beb-prev")?.addEventListener("click", () => {
         stopAudio();
-        const idx = (st.lessonIdx - 1 + LESSONS.length) % LESSONS.length;
+        const idx = (safeIdx - 1 + LESSONS.length) % LESSONS.length;
         saveState({ ...st, lessonIdx: idx, level: LESSONS[idx].level, quizFeedback: "" });
         render();
       });
 
       box.querySelector("#beb-next")?.addEventListener("click", () => {
         stopAudio();
-        const idx = (st.lessonIdx + 1) % LESSONS.length;
+        const idx = (safeIdx + 1) % LESSONS.length;
         saveState({ ...st, lessonIdx: idx, level: LESSONS[idx].level, quizFeedback: "" });
         render();
       });
@@ -358,6 +337,14 @@
     box.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
       stopAudio();
       saveState({ ...st, tab: b.dataset.tab, quizFeedback: "" });
+      render();
+    }));
+
+    box.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("click", () => {
+      stopAudio();
+      const filter = b.dataset.filter;
+      const firstMatch = filter === "ALL" ? 0 : Math.max(0, LESSONS.findIndex((l) => l.level === filter));
+      saveState({ ...st, tab: "lessons", levelFilter: filter, lessonIdx: firstMatch, quizFeedback: "" });
       render();
     }));
 
