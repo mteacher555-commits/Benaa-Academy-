@@ -48,6 +48,7 @@
   let lastCorrection = null;
   let draftInput = "";
   let renderTimer = null;
+  let showPointsLog = false;
 
   const detectEnglish = () => {
     const htmlLang = (document.documentElement.lang || "").toLowerCase();
@@ -152,6 +153,12 @@
     try { localStorage.setItem(POINTS_KEY, JSON.stringify(next)); } catch {}
     syncPointsBridge(next);
     return next;
+  };
+
+  const resetPoints = () => {
+    const empty = { total: 0, awardedLessons: [], testBonusAwarded: false };
+    try { localStorage.setItem(POINTS_KEY, JSON.stringify(empty)); } catch {}
+    syncPointsBridge(empty);
   };
 
   const setSpeakingUi = (speaking) => {
@@ -333,6 +340,27 @@
     document.head.appendChild(s);
   };
 
+  const renderPointsLogHtml = (pts, en) => {
+    if (!showPointsLog) return "";
+    const awardedItems = (pts.awardedLessons || []).map((id) => {
+      const found = LESSONS.find((l) => l.id === id);
+      const label = found ? `${found.level}: ${en ? found.titleEn : found.titleAr}` : id;
+      return `<li>${label} (+${LESSON_POINTS})</li>`;
+    });
+
+    return `
+      <div class="beb-box">
+        <div class="beb-row">
+          <strong>${en ? "Points Log" : "سجل النقاط"} (${pts.total})</strong>
+          <button type="button" class="beb-btn sec" id="beb-reset-pts">${en ? "Reset Points" : "تصفير النقاط"}</button>
+        </div>
+        <ul style="margin:0;padding-inline-start:18px;display:grid;gap:4px;">
+          ${pts.testBonusAwarded ? `<li>${en ? "Placement Test Bonus" : "مكافأة اختبار تحديد المستوى"} (+${TEST_BONUS_POINTS})</li>` : ""} ${awardedItems.length ? awardedItems.join("") : `<li>${en ? "No lesson points yet." : "لا توجد نقاط دروس مسجلة بعد."}</li>`}
+        </ul>
+      </div>
+    `;
+  };
+
   const startVoiceRecognition = (targetText, en) => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
@@ -363,4 +391,61 @@
     recognition.onresult = (event) => {
       const spoken = event.results?.[0]?.[0]?.transcript || "";
       draftInput = spoken;
-      const result = evaluateSpeech
+      const result = evaluateSpeech(spoken, targetText);
+      lastCorrection = result;
+      chatHistory.push({ role: "user", text: spoken });
+      chatHistory.push({ role: "bot", text: `${en ? "Correction" : "التصحيح"} (${result.score}%): "${result.corrected}" — ${en ? result.noteEn : result.noteAr}` });
+      speak(result.corrected, { lang: "en-US", pitch: 0.9 });
+    };
+    recognition.onerror = () => { isListening = false; render(); };
+    recognition.onend = () => { isListening = false; render(); };
+    recognition.start();
+  };
+
+  const render = () => {
+    injectStyle();
+    let box = document.getElementById("benaa-en-bot");
+    if (!box) {
+      box = document.createElement("section");
+      box.id = "benaa-en-bot";
+      (document.querySelector("main") || document.body).appendChild(box);
+    }
+
+    const en = detectEnglish();
+    box.setAttribute("dir", en ? "ltr" : "rtl");
+
+    const st = loadState();
+    const pts = loadPoints();
+    syncPointsBridge(pts);
+
+    const safeIdx = Math.min(Math.max(0, st.lessonIdx), LESSONS.length - 1);
+    const current = LESSONS[safeIdx];
+    const visibleLessons = st.levelFilter === "ALL" ? LESSONS : LESSONS.filter((l) => l.level === st.levelFilter);
+
+    const navHtml = `
+      ${avatarSvg(en)}
+      <div class="beb-row">
+        <strong>${en ? "Benaa English Academy" : "أكاديمية بناء — منهج الإنجليزية"}</strong>
+        <div class="beb-row">
+          <button type="button" class="beb-btn ${st.tab === "lessons" ? "" : "sec"}" data-tab="lessons">${en ? "Lessons" : "الدروس"}</button>
+          <button type="button" class="beb-btn ${st.tab === "dialogue" ? "" : "sec"}" data-tab="dialogue">${en ? "Speak & Fix" : "محادثة وتصحيح"}</button>
+          <button type="button" class="beb-btn ${st.tab === "test" ? "" : "sec"}" data-tab="test">${en ? "Placement Test" : "تحديد المستوى"}</button>
+          <button type="button" class="beb-btn sec" id="beb-stop">${en ? "Stop Audio" : "إيقاف الصوت"}</button>
+        </div>
+      </div>
+      <div class="beb-row">
+        <span>
+          ${en ? "Level" : "المستوى"}: <strong>${st.level}</strong> •
+          ${en ? "Completed" : "المكتمل"}: <strong>${st.completed.length}/${LESSONS.length}</strong> •
+          ${en ? "Points" : "النقاط"}: <strong>${pts.total}</strong>
+        </span>
+        <div class="beb-row">
+          <button type="button" class="beb-btn sec" id="beb-toggle-log">${showPointsLog ? (en ? "Hide Log" : "إخفاء السجل") : (en ? "Points Log" : "سجل النقاط")}</button>
+          <button type="button" class="beb-btn ${st.levelFilter === "ALL" ? "" : "sec"}" data-filter="ALL">${en ? "All" : "الكل"}</button>
+          ${LEVELS.map((lvl) => `<button type="button" class="beb-btn ${st.levelFilter === lvl ? "" : "sec"}" data-filter="${lvl}">${lvl}</button>`).join("")}
+        </div>
+      </div>
+      ${renderPointsLogHtml(pts, en)}
+      ${st.tab === "lessons" ? `
+        <div class="beb-row" style="justify-content:flex-start;">
+          ${visibleLessons.map
