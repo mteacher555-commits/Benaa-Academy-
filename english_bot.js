@@ -43,6 +43,32 @@
   let chatHistory = [];
   let lastCorrection = null;
   let draftInput = "";
+  let renderTimer = null;
+
+  const detectEnglish = () => {
+    const htmlLang = (document.documentElement.lang || "").toLowerCase();
+    const htmlDir = (document.documentElement.dir || "").toLowerCase();
+    const bodyLang = (document.body?.lang || "").toLowerCase();
+    const bodyDir = (document.body?.getAttribute("dir") || "").toLowerCase();
+
+    if (htmlLang.startsWith("en") || bodyLang.startsWith("en") || htmlDir === "ltr" || bodyDir === "ltr") {
+      return true;
+    }
+
+    try {
+      const langKeys = ["benaa_lang", "lang", "site_lang", "i18nextLng"];
+      for (const k of langKeys) {
+        const val = (localStorage.getItem(k) || "").toLowerCase();
+        if (val === "en" || val.startsWith("en-")) return true;
+        if (val === "ar" || val.startsWith("ar-")) return false;
+      }
+    } catch {}
+
+    const scopeText = document.querySelector("header, nav, .hero, main")?.innerText || "";
+    const hasRoleEn = /\brole:\s*(parent|student|teacher)\b/i.test(scopeText);
+    const hasArabicToggle = /(^|\s)العربية(\s|$)/.test(scopeText);
+    return hasRoleEn && hasArabicToggle;
+  };
 
   const loadState = () => {
     try {
@@ -75,18 +101,14 @@
   };
 
   const setSpeakingUi = (speaking) => {
+    const en = detectEnglish();
     const avatar = document.getElementById("beb-avatar");
     if (avatar) avatar.classList.toggle("is-talking", speaking);
     const status = document.getElementById("beb-status-text");
     if (status) {
-      const en = document.documentElement.lang === "en" || document.documentElement.dir === "ltr";
-      if (isListening) {
-        status.textContent = en ? "Listening to your voice..." : "أستمع إلى صوتك الآن...";
-      } else if (speaking) {
-        status.textContent = en ? "Explaining & correcting..." : "يشرح ويصحح الآن...";
-      } else {
-        status.textContent = en ? "Tutor • Files • Live Correction" : "معلم • ملفات • تصحيح فوري";
-      }
+      if (isListening) status.textContent = en ? "Listening to your voice..." : "أستمع إلى صوتك الآن...";
+      else if (speaking) status.textContent = en ? "Explaining & correcting..." : "يشرح ويصحح الآن...";
+      else status.textContent = en ? "Tutor • Files • Live Correction" : "معلم • ملفات • تصحيح فوري";
     }
   };
 
@@ -187,20 +209,13 @@
       ? Math.min(100, Math.round((matched.length / targetWords.length) * 100))
       : 100;
 
-    const noteAr = grammar.notesAr.length
-      ? grammar.notesAr.join(" ")
-      : (score >= 80 ? "نطق ممتاز وقريب جدًا من النموذج." : "جرّب نطق الكلمات الناقصة بوضوح.");
-    const noteEn = grammar.notesEn.length
-      ? grammar.notesEn.join(" ")
-      : (score >= 80 ? "Great pronunciation close to the target." : "Try pronouncing the missing words clearly.");
-
     return {
       userText,
       corrected: grammar.fixed || targetText,
       score,
       missing,
-      noteAr,
-      noteEn
+      noteAr: grammar.notesAr.length ? grammar.notesAr.join(" ") : (score >= 80 ? "نطق ممتاز وقريب جدًا من النموذج." : "جرّب نطق الكلمات الناقصة بوضوح."),
+      noteEn: grammar.notesEn.length ? grammar.notesEn.join(" ") : (score >= 80 ? "Great pronunciation close to the target." : "Try pronouncing the missing words clearly.")
     };
   };
 
@@ -264,7 +279,7 @@
     document.head.appendChild(s);
   };
 
-  const startVoiceRecognition = (st, targetText, en) => {
+  const startVoiceRecognition = (targetText, en) => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
       lastCorrection = {
@@ -307,14 +322,8 @@
       });
       speak(result.corrected, { lang: "en-US", pitch: 0.9 });
     };
-    recognition.onerror = () => {
-      isListening = false;
-      render();
-    };
-    recognition.onend = () => {
-      isListening = false;
-      render();
-    };
+    recognition.onerror = () => { isListening = false; render(); };
+    recognition.onend = () => { isListening = false; render(); };
     recognition.start();
   };
 
@@ -327,13 +336,13 @@
       (document.querySelector("main") || document.body).appendChild(box);
     }
 
-    const en = document.documentElement.lang === "en" || document.documentElement.dir === "ltr";
+    const en = detectEnglish();
+    box.setAttribute("dir", en ? "ltr" : "rtl");
+
     const st = loadState();
     const safeIdx = Math.min(Math.max(0, st.lessonIdx), LESSONS.length - 1);
     const current = LESSONS[safeIdx];
-    const visibleLessons = st.levelFilter === "ALL"
-      ? LESSONS
-      : LESSONS.filter((l) => l.level === st.levelFilter);
+    const visibleLessons = st.levelFilter === "ALL" ? LESSONS : LESSONS.filter((l) => l.level === st.levelFilter);
 
     const navHtml = `
       ${avatarSvg(en)}
@@ -378,59 +387,35 @@
           </div>
           <div dir="ltr"><strong>${dlg.target}</strong></div>
           <small>${dlg.ar}</small>
-
           <div class="beb-row">
             <label class="beb-btn sec" style="cursor:pointer;">
               📎 ${en ? "Attach Audio / TXT" : "إرفاق ملف صوتي أو نصي"}
               <input type="file" id="beb-file" accept="audio/*,.txt" style="display:none;">
             </label>
-            ${attachedFile ? `
-              <div class="beb-row">
-                <small>${attachedFile.name}</small>
-                ${attachedFile.audioUrl ? `<button type="button" class="beb-btn sec" id="beb-play-file">▶ ${en ? "Play File" : "تشغيل الملف"}</button>` : ""}
-              </div>
-            ` : ""}
+            ${attachedFile ? `<small>${attachedFile.name}</small>` : ""}
           </div>
-          ${attachedFile && attachedFile.textPreview ? `
-            <div class="beb-box"><small dir="ltr">${attachedFile.textPreview}</small></div>
-          ` : ""}
-
           <input type="text" class="beb-input" id="beb-speech-input" dir="ltr" value="${draftInput.replace(/"/g, "&quot;")}" placeholder="${en ? "Type or speak your sentence..." : "اكتب جملتك أو تحدث بالميكروفون..."}" />
           <div class="beb-row">
-            <button type="button" class="beb-btn ${isListening ? "warn" : "sec"}" id="beb-mic">
-              ${isListening ? (en ? "Stop Mic" : "إيقاف الميكروفون") : (en ? "Speak (Mic)" : "تحدث بالميكروفون")}
-            </button>
+            <button type="button" class="beb-btn ${isListening ? "warn" : "sec"}" id="beb-mic">${isListening ? (en ? "Stop Mic" : "إيقاف الميكروفون") : (en ? "Speak (Mic)" : "تحدث بالميكروفون")}</button>
             <button type="button" class="beb-btn" id="beb-check">${en ? "Check & Fix" : "تصحيح الروبوت"}</button>
           </div>
-
           ${lastCorrection ? `
             <div class="beb-box">
               <div><strong>${en ? "Match" : "التطابق"}: ${lastCorrection.score}%</strong></div>
               <div dir="ltr">${en ? "Corrected" : "التصحيح"}: <strong>${lastCorrection.corrected}</strong></div>
-              ${lastCorrection.missing.length ? `<small dir="ltr">${en ? "Missing words" : "كلمات ناقصة"}: ${lastCorrection.missing.join(", ")}</small>` : ""}
               <small>${en ? lastCorrection.noteEn : lastCorrection.noteAr}</small>
             </div>
           ` : ""}
-
           ${chatHistory.length ? `
             <div class="beb-chat">
-              ${chatHistory.slice(-6).map((m) => `
-                <div class="beb-msg ${m.role === "bot" ? "bot" : ""}">
-                  <strong>${m.role === "bot" ? (en ? "Mr. Benaa" : "الأستاذ بناء") : (en ? "You" : "أنت")}:</strong>
-                  <span dir="ltr">${m.text}</span>
-                </div>
-              `).join("")}
+              ${chatHistory.slice(-6).map((m) => `<div class="beb-msg ${m.role === "bot" ? "bot" : ""}"><strong>${m.role === "bot" ? (en ? "Mr. Benaa" : "الأستاذ بناء") : (en ? "You" : "أنت")}:</strong> <span dir="ltr">${m.text}</span></div>`).join("")}
             </div>
           ` : ""}
         </div>
       `;
 
-      box.querySelector("#beb-speech-input")?.addEventListener("input", (e) => {
-        draftInput = e.target.value;
-      });
-      box.querySelector("#beb-mic")?.addEventListener("click", () => {
-        startVoiceRecognition(st, dlg.target, en);
-      });
+      box.querySelector("#beb-speech-input")?.addEventListener("input", (e) => { draftInput = e.target.value; });
+      box.querySelector("#beb-mic")?.addEventListener("click", () => startVoiceRecognition(dlg.target, en));
       box.querySelector("#beb-check")?.addEventListener("click", () => {
         const val = (box.querySelector("#beb-speech-input")?.value || "").trim();
         draftInput = val;
@@ -438,17 +423,12 @@
         const result = evaluateSpeech(val, dlg.target);
         lastCorrection = result;
         chatHistory.push({ role: "user", text: val });
-        chatHistory.push({
-          role: "bot",
-          text: `${en ? "Correction" : "التصحيح"} (${result.score}%): "${result.corrected}" — ${en ? result.noteEn : result.noteAr}`
-        });
+        chatHistory.push({ role: "bot", text: `${en ? "Correction" : "التصحيح"} (${result.score}%): "${result.corrected}" — ${en ? result.noteEn : result.noteAr}` });
         speak(result.corrected, { lang: "en-US", pitch: 0.9 });
         render();
       });
       box.querySelector("#beb-dlg-next")?.addEventListener("click", () => {
-        stopAudio();
-        lastCorrection = null;
-        draftInput = "";
+        stopAudio(); lastCorrection = null; draftInput = "";
         saveState({ ...st, dialogueIdx: (dIdx + 1) % DIALOGUES.length });
         render();
       });
@@ -456,24 +436,21 @@
         const file = e.target.files?.[0];
         if (!file) return;
         if (attachedFile?.audioUrl) URL.revokeObjectURL(attachedFile.audioUrl);
-        const isAudio = file.type.startsWith("audio/") || /\.(mp3|wav|ogg|m4a)$/i.test(file.name);
-        if (isAudio) {
-          attachedFile = { name: file.name, audioUrl: URL.createObjectURL(file), textPreview: "" };
+        if (file.type.startsWith("audio/") || /\.(mp3|wav|ogg|m4a)$/i.test(file.name)) {
+          const url = URL.createObjectURL(file);
+          attachedFile = { name: file.name, audioUrl: url };
+          speak("", { audioUrl: url });
           render();
         } else {
           const reader = new FileReader();
           reader.onload = () => {
             const txt = String(reader.result || "").slice(0, 600);
-            attachedFile = { name: file.name, audioUrl: "", textPreview: txt };
+            attachedFile = { name: file.name, audioUrl: "" };
             draftInput = txt.split(/\r?\n/)[0] || draftInput;
             render();
           };
           reader.readAsText(file);
         }
-      });
-      box.querySelector("#beb-play-file")?.addEventListener("click", () => {
-        if (!attachedFile?.audioUrl) return;
-        speak("", { audioUrl: attachedFile.audioUrl });
       });
     } else if (st.tab === "test") {
       if (st.testDone) {
@@ -489,16 +466,8 @@
             </div>
           </div>
         `;
-        box.querySelector("#beb-go-lesson")?.addEventListener("click", () => {
-          stopAudio();
-          saveState({ ...st, tab: "lessons", levelFilter: lvl, level: lvl, lessonIdx: idx, quizFeedback: "" });
-          render();
-        });
-        box.querySelector("#beb-retry")?.addEventListener("click", () => {
-          stopAudio();
-          saveState({ ...st, testIdx: 0, testScore: 0, testDone: false });
-          render();
-        });
+        box.querySelector("#beb-go-lesson")?.addEventListener("click", () => { stopAudio(); saveState({ ...st, tab: "lessons", levelFilter: lvl, level: lvl, lessonIdx: idx, quizFeedback: "" }); render(); });
+        box.querySelector("#beb-retry")?.addEventListener("click", () => { stopAudio(); saveState({ ...st, testIdx: 0, testScore: 0, testDone: false }); render(); });
       } else {
         const q = QUESTIONS[st.testIdx] || QUESTIONS[0];
         box.innerHTML = `
@@ -506,14 +475,11 @@
           <div class="beb-box">
             <span>${st.testIdx + 1} / ${QUESTIONS.length} (${q.lvl})</span>
             <strong dir="ltr">${q.q}</strong>
-            <div class="beb-row" dir="ltr">
-              ${q.opts.map((o, i) => `<button type="button" class="beb-btn sec" data-tans="${i}">${o}</button>`).join("")}
-            </div>
+            <div class="beb-row" dir="ltr">${q.opts.map((o, i) => `<button type="button" class="beb-btn sec" data-tans="${i}">${o}</button>`).join("")}</div>
           </div>
         `;
         box.querySelectorAll("[data-tans]").forEach((b) => b.addEventListener("click", () => {
-          const picked = Number(b.dataset.tans);
-          const score = st.testScore + (picked === q.ans ? 1 : 0);
+          const score = st.testScore + (Number(b.dataset.tans) === q.ans ? 1 : 0);
           const next = st.testIdx + 1;
           const done = next >= QUESTIONS.length;
           saveState({ ...st, testIdx: next, testScore: score, testDone: done, level: done ? scoreToLevel(score) : st.level });
@@ -535,27 +501,12 @@
           </div>
           <p style="margin:0;">${explainText}</p>
           <div class="beb-vocab" dir="ltr">
-            ${(current.vocab || []).map((v) => `
-              <span class="beb-chip">
-                <strong>${v.en}</strong> — <span dir="rtl">${v.ar}</span>
-                <button type="button" data-say="${encodeURIComponent(v.en)}" aria-label="Listen">🔊</button>
-              </span>
-            `).join("")}
+            ${(current.vocab || []).map((v) => `<span class="beb-chip"><strong>${v.en}</strong> — <span dir="rtl">${v.ar}</span><button type="button" data-say="${encodeURIComponent(v.en)}">🔊</button></span>`).join("")}
           </div>
-          ${(current.examples || []).map((ex) => `
-            <div class="beb-ex">
-              <div>
-                <div dir="ltr"><strong>${ex.en}</strong></div>
-                <small>${ex.ar}</small>
-              </div>
-              <button type="button" class="beb-btn sec" data-say="${encodeURIComponent(ex.en)}">🔊</button>
-            </div>
-          `).join("")}
+          ${(current.examples || []).map((ex) => `<div class="beb-ex"><div><div dir="ltr"><strong>${ex.en}</strong></div><small>${ex.ar}</small></div><button type="button" class="beb-btn sec" data-say="${encodeURIComponent(ex.en)}">🔊</button></div>`).join("")}
           <div class="beb-box">
             <strong dir="ltr">${current.quiz.q}</strong>
-            <div class="beb-row" dir="ltr">
-              ${current.quiz.opts.map((o, i) => `<button type="button" class="beb-btn sec" data-qans="${i}">${o}</button>`).join("")}
-            </div>
+            <div class="beb-row" dir="ltr">${current.quiz.opts.map((o, i) => `<button type="button" class="beb-btn sec" data-qans="${i}">${o}</button>`).join("")}</div>
             ${st.quizFeedback ? `<small><strong>${st.quizFeedback}</strong></small>` : ""}
           </div>
           <div class="beb-row">
@@ -564,72 +515,35 @@
           </div>
         </div>
       `;
-
-      box.querySelector("#beb-explain")?.addEventListener("click", () => {
-        speak(explainText, { lang: en ? "en-US" : "ar-SA", pitch: 0.85 });
-      });
-
+      box.querySelector("#beb-explain")?.addEventListener("click", () => speak(explainText, { lang: en ? "en-US" : "ar-SA", pitch: 0.85 }));
       box.querySelectorAll("[data-qans]").forEach((b) => b.addEventListener("click", () => {
         const ok = Number(b.dataset.qans) === current.quiz.ans;
         const completed = ok && !st.completed.includes(current.id) ? [...st.completed, current.id] : st.completed;
-        saveState({
-          ...st,
-          completed,
-          quizFeedback: ok ? (en ? "Great job! Lesson marked complete." : "ممتاز! تم تسجيل إكمال الدرس.") : (en ? "Try again." : "جرّب مرة أخرى.")
-        });
+        saveState({ ...st, completed, quizFeedback: ok ? (en ? "Great job! Lesson marked complete." : "ممتاز! تم تسجيل إكمال الدرس.") : (en ? "Try again." : "جرّب مرة أخرى.") });
         render();
       }));
-
-      box.querySelector("#beb-prev")?.addEventListener("click", () => {
-        stopAudio();
-        const idx = (safeIdx - 1 + LESSONS.length) % LESSONS.length;
-        saveState({ ...st, lessonIdx: idx, level: LESSONS[idx].level, quizFeedback: "" });
-        render();
-      });
-
-      box.querySelector("#beb-next")?.addEventListener("click", () => {
-        stopAudio();
-        const idx = (safeIdx + 1) % LESSONS.length;
-        saveState({ ...st, lessonIdx: idx, level: LESSONS[idx].level, quizFeedback: "" });
-        render();
-      });
+      box.querySelector("#beb-prev")?.addEventListener("click", () => { stopAudio(); const idx = (safeIdx - 1 + LESSONS.length) % LESSONS.length; saveState({ ...st, lessonIdx: idx, level: LESSONS[idx].level, quizFeedback: "" }); render(); });
+      box.querySelector("#beb-next")?.addEventListener("click", () => { stopAudio(); const idx = (safeIdx + 1) % LESSONS.length; saveState({ ...st, lessonIdx: idx, level: LESSONS[idx].level, quizFeedback: "" }); render(); });
     }
 
-    box.querySelectorAll("[data-say]").forEach((b) => b.addEventListener("click", () => {
-      speak(decodeURIComponent(b.dataset.say), { audioUrl: current.audio, lang: "en-US", pitch: 0.9 });
-    }));
+    box.querySelectorAll("[data-say]").forEach((b) => b.addEventListener("click", () => speak(decodeURIComponent(b.dataset.say), { audioUrl: current.audio, lang: "en-US", pitch: 0.9 })));
     box.querySelector("#beb-stop")?.addEventListener("click", stopAudio);
-
-    box.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
-      stopAudio();
-      if (recognition && isListening) recognition.stop();
-      saveState({ ...st, tab: b.dataset.tab, quizFeedback: "" });
-      render();
-    }));
-
-    box.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("click", () => {
-      stopAudio();
-      const filter = b.dataset.filter;
-      const firstMatch = filter === "ALL" ? 0 : Math.max(0, LESSONS.findIndex((l) => l.level === filter));
-      saveState({ ...st, tab: "lessons", levelFilter: filter, lessonIdx: firstMatch, quizFeedback: "" });
-      render();
-    }));
-
-    box.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", () => {
-      stopAudio();
-      const idx = Number(b.dataset.pick);
-      saveState({ ...st, tab: "lessons", lessonIdx: idx, level: LESSONS[idx].level, quizFeedback: "" });
-      render();
-    }));
+    box.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { stopAudio(); if (recognition && isListening) recognition.stop(); saveState({ ...st, tab: b.dataset.tab, quizFeedback: "" }); render(); }));
+    box.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("click", () => { stopAudio(); const filter = b.dataset.filter; const firstMatch = filter === "ALL" ? 0 : Math.max(0, LESSONS.findIndex((l) => l.level === filter)); saveState({ ...st, tab: "lessons", levelFilter: filter, lessonIdx: firstMatch, quizFeedback: "" }); render(); }));
+    box.querySelectorAll("[data-pick]").forEach((b) => b.addEventListener("click", () => { stopAudio(); const idx = Number(b.dataset.pick); saveState({ ...st, tab: "lessons", lessonIdx: idx, level: LESSONS[idx].level, quizFeedback: "" }); render(); }));
   };
 
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.onvoiceschanged = () => {};
-  }
+  const scheduleRender = () => {
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(render, 80);
+  };
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", render, { once: true });
-  } else {
-    render();
-  }
+  if ("speechSynthesis" in window) window.speechSynthesis.onvoiceschanged = () => {};
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render, { once: true });
+  else render();
+
+  const observer = new MutationObserver(scheduleRender);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "dir", "class", "data-theme"] });
+  if (document.body) observer.observe(document.body, { attributes: true, attributeFilter: ["lang", "dir", "class", "data-theme"] });
+  document.addEventListener("click", (e) => { if (e.target.closest("button, [role='button'], [data-lang]")) scheduleRender(); });
 })();
